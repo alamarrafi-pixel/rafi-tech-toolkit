@@ -34,6 +34,11 @@ irm https://v.gd/rafi7 | iex
 
 The direct GitHub command is the fallback if the short-link service is unavailable.
 
+## Additional security and activation options
+
+- Menu option 5 lists Microsoft Defender Antivirus exclusions, saves a JSON and available registry backup under `Documents\Rafi Tech Toolkit\Security Backups`, and asks for explicit confirmation before removing them. It uses Microsoft's `Remove-MpPreference` cmdlet, checks the standard local and policy registry locations, and can optionally request a Defender Full Scan. It does not disable Defender or bypass Tamper Protection. Protected, managed, or inaccessible entries may remain and are reported.
+- Menu option 6 opens the current Microsoft Activation Scripts (MAS) menu in a separate PowerShell window only after the user types `RUN MAS`. MAS is a third-party project, not a Microsoft product. Review its source and activation methods before running it.
+
 ## Requirements
 
 - Windows 10 or Windows 11.
@@ -63,6 +68,7 @@ tools/
   Hardware-Test-Bench.ps1
   Laptop-Hardware-Info.ps1
   C-Shrink-Calculator.ps1
+  Security-Exclusion-Cleanup.ps1
 .github/workflows/
   build-battery-checker.yml
 ```
