@@ -20,13 +20,15 @@ $usedGB = [double]$usedBytes / 1GB
 
 Write-Host ''
 Write-Host '  ============================================================' -ForegroundColor DarkCyan
-Write-Host '                    C: SHRINK CALCULATOR' -ForegroundColor Cyan
+Write-Host '                 C: SHRINK CALCULATOR | 1.4.0' -ForegroundColor Cyan
 Write-Host '  ============================================================' -ForegroundColor DarkCyan
 Write-Host ''
-Write-Host ("  C: total capacity       : {0:N0} MB ({1:N2} GB)" -f $totalMB, ($totalMB / 1024))
-Write-Host ("  Currently used         : {0:N2} GB" -f $usedGB)
-Write-Host ("  Free space             : {0:N0} MB ({1:N2} GB)" -f $freeMB, ($freeMB / 1024))
+Write-Host '  CLASS 00 | DRIVE STATUS' -ForegroundColor White
+Write-Host ("    00.01 C: total capacity : {0:N0} MB ({1:N2} GB)" -f $totalMB, ($totalMB / 1024))
+Write-Host ("    00.02 Currently used    : {0:N2} GB" -f $usedGB)
+Write-Host ("    00.03 Free space        : {0:N0} MB ({1:N2} GB)" -f $freeMB, ($freeMB / 1024))
 Write-Host ''
+Write-Host '  CLASS 01 | INPUT' -ForegroundColor White
 Write-Host '  Enter the size you want to KEEP on C: (in GB).' -ForegroundColor White
 Write-Host '  Example: 120 or 120.5. Use Q to return to the toolkit.' -ForegroundColor Gray
 
@@ -53,11 +55,11 @@ while ($true) {
 
     $shrinkMB = $totalMB - $keepMB
     Write-Host ''
-    Write-Host '  ---------------------- RESULT -----------------------------' -ForegroundColor Cyan
-    Write-Host ("  Current C: size       : {0:N0} MB" -f $totalMB)
-    Write-Host ("  Desired C: size       : {0:N0} MB ({1:N2} GB)" -f $keepMB, ($keepMB / 1024))
-    Write-Host ("  SHRINK AMOUNT         : {0:N0} MB" -f $shrinkMB) -ForegroundColor Green
-    Write-Host ("  Approx. free-space cap: {0:N0} MB" -f $freeMB) -ForegroundColor Gray
+    Write-Host '  CLASS 02 | CALCULATION RESULT' -ForegroundColor Cyan
+    Write-Host ("    02.01 Current C: size   : {0:N0} MB" -f $totalMB)
+    Write-Host ("    02.02 Desired C: size   : {0:N0} MB ({1:N2} GB)" -f $keepMB, ($keepMB / 1024))
+    Write-Host ("    02.03 SHRINK AMOUNT     : {0:N0} MB" -f $shrinkMB) -ForegroundColor Green
+    Write-Host ("    02.04 Free-space cap    : {0:N0} MB" -f $freeMB) -ForegroundColor Gray
 
     if ($shrinkMB -gt $freeMB) {
         Write-Host '  WARNING: The requested shrink amount is larger than current free space.' -ForegroundColor Red

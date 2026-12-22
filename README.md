@@ -1,16 +1,20 @@
 # Rafi Tech Toolkit
 
-A GitHub-hosted Windows 10/11 command-line toolkit. Start it from PowerShell on any Windows PC with an internet connection. It downloads only the selected utility and checks its SHA-256 before running it.
+**Version 1.4.0** — a Windows 10/11 technician toolkit launched from PowerShell. It downloads only the selected utility and checks its SHA-256 before running it.
 
-## Menu
+## Numbered tool index
 
-| Key | Utility | What it does |
-|---|---|---|
-| `1` | Hardware Test Bench | Opens the monitor, keyboard, touchscreen and left/right headphone tests. Optional Windows setup actions run only after you approve them. The current menu uses the PowerShell implementation, which does not disable Edge Sync. |
-| `2` | Laptop Hardware Information | Downloads the original C# hardware reporter, verifies it, and compiles it locally using Windows PowerShell/.NET. The report includes system identity, CPU, RAM, graphics, display, storage/S.M.A.R.T. information and network status where Windows and the hardware expose them. |
-| `3` | Battery Health Checker | Runs the newer native Windows Battery Class Driver utility. It reports design capacity, full-charge capacity, battery health and additional battery data when the firmware exposes it. |
-| `4` | C: Shrink Calculator | Runs the original native helper. It calculates the amount to keep on C: and the corresponding shrink amount in MB, then copies the result to the clipboard. It never resizes a partition. |
-| `0` | Exit | Leaves the toolkit. After a utility finishes, enter `0` to return to the home menu. |
+| Class | Tool number | Utility | Purpose |
+|---|---:|---|---|
+| 01 — Diagnostics | `01` | Hardware Test Bench | Opens monitor, keyboard, touchscreen and left/right headphone tests. Optional Windows setup actions run only after approval. |
+| 02 — Hardware inventory | `02` | Laptop Hardware Information | Collects system identity, CPU, RAM, graphics, display, storage and connectivity details. |
+| 02 — Hardware inventory | `03` | Battery Health Checker | Reads design capacity, full-charge capacity, battery health and cycle count through the Windows Battery Class Driver. |
+| 03 — Storage utilities | `04` | C: Shrink Calculator | Calculates the requested shrink amount in MB and copies the number. It never resizes a partition. |
+| 04 — Security and Windows | `05` | Defender Exclusion Cleanup | Backs up the current exclusion list, requests explicit confirmation before removal, verifies the result and optionally starts a Full Scan. |
+| 04 — Security and Windows | `06` | Microsoft Activation Scripts (MAS) | Opens the third-party MAS menu in a separate PowerShell window after the user chooses this option. |
+| — | `00` | Exit | Returns to the caller. |
+
+The menu groups tools by class and keeps their original action numbers. Enter either `1` or `01` for the first tool. Enter `0` or `00` to exit.
 
 ## Quick start
 
@@ -34,10 +38,18 @@ irm https://v.gd/rafi7 | iex
 
 The direct GitHub command is the fallback if the short-link service is unavailable.
 
+## Version 1.4.0 update
+
+- Reworked the launcher into numbered classes with a consistent, compact home screen.
+- Kept the original tool actions and confirmations; existing choices `1` through `6` still launch the same utilities.
+- Added hierarchical class and field numbers to hardware, battery, storage and Defender output.
+- Sorted multi-device and exclusion entries consistently so repeated reports are easier to compare.
+- Updated the native battery and C: shrink utilities and extended the build workflow to build both x64 executables and refresh all launcher hashes.
+
 ## Additional security and activation options
 
-- Menu option 5 lists Microsoft Defender Antivirus exclusions, saves a JSON and available registry backup under `Documents\Rafi Tech Toolkit\Security Backups`, and asks for explicit confirmation before removing them. It uses Microsoft's `Remove-MpPreference` cmdlet, checks the standard local and policy registry locations, and can optionally request a Defender Full Scan. It does not disable Defender or bypass Tamper Protection. Protected, managed, or inaccessible entries may remain and are reported.
-- Menu option 6 opens the current Microsoft Activation Scripts (MAS) menu in a separate PowerShell window only after the user types `RUN MAS`. MAS is a third-party project, not a Microsoft product. Review its source and activation methods before running it.
+- Menu option `05` lists Microsoft Defender Antivirus exclusions, saves a JSON and available registry backup under `Documents\Rafi Tech Toolkit\Security Backups`, and asks for explicit confirmation before removing them. It uses Microsoft's `Remove-MpPreference` cmdlet, checks the standard local and policy registry locations, and can optionally request a Defender Full Scan. It does not disable Defender or bypass Tamper Protection. Protected, managed, or inaccessible entries may remain and are reported.
+- Menu option `06` opens the current Microsoft Activation Scripts (MAS) menu in a separate PowerShell window only after the user chooses it. MAS is a third-party project, not a Microsoft product. Review its source and activation methods before running it.
 
 ## Requirements
 
@@ -45,9 +57,9 @@ The direct GitHub command is the fallback if the short-link service is unavailab
 - Windows PowerShell 5.1 or newer.
 - Internet access to download the launcher assets.
 - 64-bit Windows for the native battery checker and C: shrink helper. The hardware test bench script also works on supported 32-bit PowerShell systems.
-- The laptop reporter compiles locally with Windows PowerShell and the .NET Framework components available on supported Windows installations.
+- The laptop reporter compiles locally with Windows PowerShell/.NET Framework components available on supported Windows installations.
 
-You do not need to install Go, Python, or a separate toolkit package on the computer where you use the menu.
+You do not need to install Go, Python, or a separate toolkit package on the computer where you use the menu. Go is needed only when rebuilding the native executables.
 
 ## Repository layout
 
@@ -55,6 +67,7 @@ You do not need to install Go, Python, or a separate toolkit package on the comp
 Launch.ps1
 Create-ShortLink.ps1
 Build.bat
+CHANGELOG.md
 source/
   BenchDiagLauncher.go
   LaptopInfo.cs
@@ -73,20 +86,21 @@ tools/
   build-battery-checker.yml
 ```
 
-The older native hardware-bench binaries are retained in the repository for reference; the menu uses the newer PowerShell hardware-bench script so it does not apply the old Edge Sync policy.
+The older native hardware-bench binaries are retained in the repository for reference; the menu uses the PowerShell hardware-bench script so it does not apply the old Edge Sync policy.
 
-## Battery checker
+## Reports and data handling
 
-The native battery utility queries the Windows Battery Class Driver rather than relying on `powercfg`, WMI, or an HTML battery report for its main capacity and cycle queries. It is built for Windows x64 using Go's standard library. The source is `source/batterychecker.go`.
-
-The report is saved locally under `Documents\Rafi Tech Toolkit\Battery_Report.txt`. Some fields, including cycle count, depend on what the battery firmware exposes. Battery reports are not uploaded to GitHub.
-
-When `source/batterychecker.go` changes on the `main` branch, GitHub Actions builds the Windows x64 executable, updates its SHA-256 entry in `Launch.ps1`, and commits both generated files.
+- The laptop hardware report is saved to the Desktop as `LaptopInfo_yyyyMMdd_HHmmss.txt`.
+- The battery report is saved under `Documents\Rafi Tech Toolkit\Battery_Report.txt`.
+- Defender exclusion backups are saved under `Documents\Rafi Tech Toolkit\Security Backups` before a confirmed cleanup.
+- Reports and backups remain local. The toolkit does not upload device reports to GitHub.
+- Fields depend on Windows, firmware and driver exposure. A missing value means Windows did not report it; it should not be interpreted as a hardware fault.
 
 ## Hardware and partition notes
 
-- The Hardware Test Bench asks before applying optional Windows preferences. The current script can show This PC, set the Windows home region and time zone to Bangladesh, enable Windows Time synchronization, and set the Windows Update latest-updates preference. Machine-wide settings require administrator approval. It does not disable Edge Sync.
-- Laptop Hardware Information uses the original C# reporter. Values such as SMART health, CPU base/boost clocks and RAM upgradeability depend on the system's firmware, drivers and exposed interfaces; treat unavailable values as unknown rather than as a hardware fault.
+- The Hardware Test Bench asks before applying optional Windows preferences. Machine-wide settings require Windows UAC approval. It does not disable Edge Sync.
+- Laptop Hardware Information performs read-only hardware queries. Some values depend on firmware and driver support; treat unavailable values cautiously.
+- Battery Checker queries the Windows Battery Class Driver. Cycle count and serial data depend on the battery firmware.
 - The C: helper performs arithmetic only. Windows may allow less shrinkage than free space suggests because of unmovable system files. Review Disk Management and back up important data before changing partitions manually.
 
 ## Security
@@ -94,5 +108,4 @@ When `source/batterychecker.go` changes on the `main` branch, GitHub Actions bui
 - The launcher downloads the selected file from this public repository and verifies its SHA-256 before execution.
 - The launcher uses the raw GitHub file URL without an extra query string. It does not run tools until their hashes match the values stored in `Launch.ps1`.
 - Review the public source before running remote code. The `irm ... | iex` command executes the downloaded launcher in the current PowerShell session.
-- Reports are saved locally; the toolkit does not send them to GitHub.
-- Never commit passwords, API keys, private reports or other secrets to this public repository.
+- The repository is public; do not commit passwords, API keys, private reports, or other secrets.

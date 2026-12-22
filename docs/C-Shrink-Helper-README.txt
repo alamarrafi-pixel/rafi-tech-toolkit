@@ -1,7 +1,7 @@
 C SHRINK HELPER
 ===============
 
-Portable Windows x64 console utility for calculating the amount to enter in
+Version 1.4.0 portable Windows x64 console utility for calculating the amount to enter in
 Disk Management > Shrink C: > "Enter the amount of space to shrink in MB".
 
 FILES
@@ -15,7 +15,7 @@ USE
 1. Run C-Shrink-Helper.exe from your technician USB/toolkit folder.
 2. The app detects C: and displays total size and current used space.
 3. Enter how many GB you want to KEEP on C: and press Enter.
-4. The exact integer shrink amount is displayed and copied to the clipboard.
+4. The numbered CLASS 02 result shows the exact integer shrink amount and copies it to the clipboard.
 5. In Disk Management, paste it with Ctrl+V in the shrink amount field.
 6. Press Enter at the app's final prompt to calculate again, or type Q and
    press Enter to quit. You can also type Q at the size prompt to quit.

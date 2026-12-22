@@ -15,11 +15,11 @@ $PolicyRegistryRoot = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\Exclus
 $RegistryRoots = @($LocalRegistryRoot, $PolicyRegistryRoot)
 
 function Write-Section {
-    param([string]$Text)
+    param([string]$Number, [string]$Text)
     Write-Host ''
-    Write-Host ('  ' + ('=' * 62)) -ForegroundColor DarkCyan
-    Write-Host ('  ' + $Text) -ForegroundColor Cyan
-    Write-Host ('  ' + ('=' * 62)) -ForegroundColor DarkCyan
+    Write-Host ('  ' + ('=' * 68)) -ForegroundColor DarkCyan
+    Write-Host ("  CLASS {0} | {1}" -f $Number, $Text) -ForegroundColor Cyan
+    Write-Host ('  ' + ('=' * 68)) -ForegroundColor DarkCyan
 }
 
 function Test-Administrator {
@@ -37,7 +37,7 @@ function Get-DefenderExclusions {
         if ($null -ne $property) {
             $values = @($property.Value | Where-Object {
                 $null -ne $_ -and ![string]::IsNullOrWhiteSpace([string]$_)
-            } | ForEach-Object { [string]$_ })
+            } | ForEach-Object { [string]$_ } | Sort-Object)
         }
         $result[$propertyName] = $values
     }
@@ -53,14 +53,23 @@ function Get-RegistryExclusions {
 
             try {
                 $item = Get-ItemProperty -LiteralPath $keyPath -ErrorAction Stop
-                foreach ($property in $item.PSObject.Properties) {
-                    if ($property.Name -in @('PSPath', 'PSParentPath', 'PSChildName', 'PSDrive', 'PSProvider')) {
-                        continue
-                    }
+                $categoryNumber = switch ($category) {
+                    'Paths' { 1 }
+                    'Extensions' { 2 }
+                    'Processes' { 3 }
+                    'IpAddresses' { 4 }
+                    default { 99 }
+                }
+                $readableProperties = @($item.PSObject.Properties | Where-Object {
+                    $_.Name -notin @('PSPath', 'PSParentPath', 'PSChildName', 'PSDrive', 'PSProvider')
+                } | Sort-Object Name)
+                foreach ($property in $readableProperties) {
                     [void]$entries.Add([pscustomobject]@{
                         Root = $root
+                        SourceNumber = $(if ($root -eq $LocalRegistryRoot) { 1 } else { 2 })
                         Path = $keyPath
                         Category = $category
+                        CategoryNumber = $categoryNumber
                         Name = $property.Name
                         Data = [string]$property.Value
                     })
@@ -77,12 +86,24 @@ function Get-RegistryExclusions {
 function Show-ExclusionList {
     param($Snapshot)
     $count = 0
-    foreach ($property in $Snapshot.PSObject.Properties) {
-        $values = @($property.Value)
+    $categoryMap = @(
+        @{ Property = 'ExclusionPath';     Number = '01'; Label = 'PATH EXCLUSIONS' },
+        @{ Property = 'ExclusionExtension';Number = '02'; Label = 'EXTENSION EXCLUSIONS' },
+        @{ Property = 'ExclusionProcess';  Number = '03'; Label = 'PROCESS EXCLUSIONS' },
+        @{ Property = 'ExclusionIpAddress';Number = '04'; Label = 'IP ADDRESS EXCLUSIONS' }
+    )
+    foreach ($category in $categoryMap) {
+        $property = $Snapshot.PSObject.Properties[$category.Property]
+        $values = @()
+        if ($null -ne $property) {
+            $values = @($property.Value | Where-Object { ![string]::IsNullOrWhiteSpace([string]$_) } | Sort-Object -Unique)
+        }
         if ($values.Count -gt 0) {
-            Write-Host ("  {0}:" -f $property.Name) -ForegroundColor Yellow
+            Write-Host ("  {0} | {1}:" -f $category.Number, $category.Label) -ForegroundColor Yellow
+            $itemNumber = 0
             foreach ($value in $values) {
-                Write-Host ("    - {0}" -f $value) -ForegroundColor Gray
+                $itemNumber++
+                Write-Host ("    {0}.{1:000}  {2}" -f $category.Number, $itemNumber, $value) -ForegroundColor Gray
                 $count++
             }
         }
@@ -133,7 +154,7 @@ function Remove-RegistryValues {
     param([object[]]$Entries, [string]$Description)
 
     $removed = 0
-    foreach ($entry in $Entries) {
+    foreach ($entry in @($Entries | Sort-Object SourceNumber, CategoryNumber, Name, Data)) {
         if (!(Test-Path -LiteralPath $entry.Path)) { continue }
         try {
             $current = Get-ItemProperty -LiteralPath $entry.Path -Name $entry.Name -ErrorAction Stop
@@ -150,7 +171,7 @@ function Remove-RegistryValues {
     return $removed
 }
 
-Write-Section 'MICROSOFT DEFENDER EXCLUSION CLEANUP'
+Write-Section '00' 'MICROSOFT DEFENDER EXCLUSION CLEANUP'
 Write-Host 'This tool removes Microsoft Defender Antivirus exclusions so they are no longer skipped by Defender scans.' -ForegroundColor White
 Write-Host 'It does not delete files, disable Defender, or guarantee that a device is malware-free.' -ForegroundColor Gray
 Write-Host ''
@@ -203,7 +224,7 @@ if ([bool]$tamperProperty.Value) {
     return
 }
 
-$registryEntries = @(Get-RegistryExclusions)
+$registryEntries = @(Get-RegistryExclusions | Sort-Object SourceNumber, CategoryNumber, Name, Data)
 Write-Host '  Current Defender preference exclusions:' -ForegroundColor White
 $preferenceCount = Show-ExclusionList -Snapshot $initialSnapshot
 
@@ -213,9 +234,11 @@ if ($registryEntries.Count -eq 0) {
     Write-Host '  No readable values found under the standard Defender exclusion registry locations.' -ForegroundColor Green
 }
 else {
+    $registryIndex = 0
     foreach ($entry in $registryEntries) {
+        $registryIndex++
         $source = if ($entry.Root -eq $PolicyRegistryRoot) { 'Policy' } else { 'Local' }
-        Write-Host ("  [{0}] {1}\{2} = {3}" -f $source, $entry.Category, $entry.Name, $entry.Data) -ForegroundColor Gray
+        Write-Host ("  05.{0:000} [{1}] {2}\{3} = {4}" -f $registryIndex, $source, $entry.Category, $entry.Name, $entry.Data) -ForegroundColor Gray
     }
 }
 
@@ -293,7 +316,7 @@ else {
     }
 }
 
-Write-Section 'VERIFICATION'
+Write-Section '90' 'VERIFICATION'
 try {
     $finalSnapshot = Get-DefenderExclusions
     $finalRegistry = @(Get-RegistryExclusions)

@@ -1,0 +1,22 @@
+RAFI TECH TOOLKIT 1.4.0 — UPDATE PACKAGE
+========================================
+
+This ZIP contains the complete updated project, not just a patch.
+
+SAFE UPDATE
+1. Keep a backup of your current project folder.
+2. Extract this ZIP.
+3. Replace/merge the existing project folder with the extracted rafi-tech-toolkit-main folder.
+4. Keep any private reports, backups, or local-only files outside the repository folder.
+
+PUBLISHING THE ONLINE LAUNCHER
+The ZIP does not change your GitHub repository automatically. To update the online
+irm/iex launcher, commit and push the extracted project files to the repository's
+main branch. The GitHub Actions workflow then rebuilds the two Windows x64 tools
+and refreshes the matching launcher SHA-256 values.
+
+COMPATIBILITY
+- Existing menu actions remain mapped to options 1 through 6.
+- Use 00 (or 0) to exit and return to the menu.
+- Existing Windows safety confirmations remain in place.
+- The C: Shrink Helper only calculates values; it does not resize a partition.

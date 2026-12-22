@@ -19,13 +19,15 @@ namespace LaptopInfo
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
-            Console.Title = "LaptopInfo  |  Alam Ar Rafi";
+            Console.Title = "Rafi Tech Toolkit 1.4.0 | Laptop Hardware Information";
 
             Console.ForegroundColor = ConsoleColor.Cyan;
-            Console.WriteLine("LaptopInfo  |  Alam Ar Rafi");
+            Console.WriteLine("RAFI TECH TOOLKIT  |  LAPTOP HARDWARE INFORMATION");
             Console.ForegroundColor = ConsoleColor.DarkGray;
-            Console.WriteLine("------------------------------");
+            Console.WriteLine("Version 1.4.0  |  Read-only hardware inventory");
+            Console.WriteLine("------------------------------------------------------------");
             Console.ForegroundColor = ConsoleColor.Yellow;
+            Console.WriteLine("CLASS 00 | SYSTEM CONNECTIVITY AND INVENTORY");
             Console.WriteLine("Scanning hardware...");
 
             // 1. Read-only Wi-Fi status check. This never creates profiles or changes networks.
@@ -69,10 +71,10 @@ namespace LaptopInfo
             }
 
             Console.ForegroundColor = ConsoleColor.Green;
-            Console.WriteLine("Wi-Fi         : " + wifiStatus);
-            Console.WriteLine("Internet      : " + internetStatus);
+            Console.WriteLine("00.01 Wi-Fi         : " + wifiStatus);
+            Console.WriteLine("00.02 Internet      : " + internetStatus);
             Console.ForegroundColor = ConsoleColor.Magenta;
-            Console.WriteLine("Local reference map : CPU + laptop/motherboard RAM");
+            Console.WriteLine("INFO    Reference map: CPU + laptop/motherboard RAM");
             Console.ResetColor();
 
             // 3. WMI Hardware Inspection
@@ -420,52 +422,67 @@ namespace LaptopInfo
             string reportPath = Path.Combine(desktopDir, reportFileName);
 
             StringBuilder sb = new StringBuilder();
+            sb.AppendLine("RAFI TECH TOOLKIT | LAPTOP HARDWARE REPORT");
+            sb.AppendLine("Version       : 1.4.0");
+            sb.AppendLine("Generated     : " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            sb.AppendLine("Computer      : " + Environment.MachineName);
             sb.AppendLine();
-            sb.AppendLine("SYSTEM");
-            sb.AppendLine(string.Format("Model         : {0}", model));
-            sb.AppendLine(string.Format("Serial        : {0}", serial));
-            sb.AppendLine(string.Format("Motherboard   : {0}", motherboard));
+
+            sb.AppendLine("CLASS 01 | SYSTEM IDENTITY");
+            sb.AppendLine("01.01 Model         : " + model);
+            sb.AppendLine("01.02 Serial        : " + serial);
+            sb.AppendLine("01.03 Motherboard   : " + motherboard);
             sb.AppendLine();
-            sb.AppendLine("CPU");
-            sb.AppendLine(string.Format("Model         : {0}", cpuModel));
-            sb.AppendLine(string.Format("Cores/Threads : {0}/{1}", cores, threads));
-            sb.AppendLine(string.Format("Cache         : L2 {0} | L3 {1}", l2Str, l3Str));
-            sb.AppendLine(string.Format("Base          : {0}", baseClock));
-            sb.AppendLine(string.Format("Boost         : {0}", boostClock));
+
+            sb.AppendLine("CLASS 02 | PROCESSOR");
+            sb.AppendLine("02.01 Model         : " + cpuModel);
+            sb.AppendLine(string.Format("02.02 Cores/Threads : {0}/{1}", cores, threads));
+            sb.AppendLine(string.Format("02.03 Cache         : L2 {0} | L3 {1}", l2Str, l3Str));
+            sb.AppendLine("02.04 Base clock    : " + baseClock);
+            sb.AppendLine("02.05 Boost clock   : " + boostClock);
             sb.AppendLine();
-            sb.AppendLine("RAM");
-            sb.AppendLine(string.Format("Installed     : {0} GB | {1}", totalGB, ddrType));
-            sb.AppendLine(string.Format("Module rated  : {0} MT/s", ratedSpeedMhz));
-            sb.AppendLine(string.Format("Actual speed  : {0} MT/s (Windows)", actualSpeedMhz));
-            sb.AppendLine(string.Format("Slots         : {0}", slotsStr));
-            sb.AppendLine(string.Format("Board support : {0}", boardSupport));
-            sb.AppendLine(string.Format("Upgrade       : {0}", upgradeStr));
+
+            sb.AppendLine("CLASS 03 | MEMORY");
+            sb.AppendLine(string.Format("03.01 Installed     : {0} GB | {1}", totalGB, ddrType));
+            sb.AppendLine(string.Format("03.02 Module rated  : {0} MT/s", ratedSpeedMhz));
+            sb.AppendLine(string.Format("03.03 Actual speed  : {0} MT/s (Windows)", actualSpeedMhz));
+            sb.AppendLine("03.04 Slots         : " + slotsStr);
+            sb.AppendLine("03.05 Board support : " + boardSupport);
+            sb.AppendLine("03.06 Upgrade       : " + upgradeStr);
             sb.AppendLine();
-            sb.AppendLine("GPU");
-            sb.AppendLine(string.Format("Model         : {0}", gpuModel));
-            sb.AppendLine(string.Format("Type          : {0}", gpuType));
-            sb.AppendLine(string.Format("VRAM          : {0}", gpuVram));
-            sb.AppendLine(string.Format("Memory type   : {0}", gpuMemType));
+
+            sb.AppendLine("CLASS 04 | GRAPHICS");
+            sb.AppendLine("04.01 Model         : " + gpuModel);
+            sb.AppendLine("04.02 Type          : " + gpuType);
+            sb.AppendLine("04.03 VRAM          : " + gpuVram);
+            sb.AppendLine("04.04 Memory type   : " + gpuMemType);
             if (!string.IsNullOrEmpty(secondaryGpu))
             {
-                sb.AppendLine(string.Format("Integrated    : {0}", secondaryGpu));
+                sb.AppendLine("04.05 Integrated    : " + secondaryGpu);
             }
             sb.AppendLine();
-            sb.AppendLine("DISPLAY");
-            sb.AppendLine(string.Format("Resolution    : {0}", resFormat));
-            sb.AppendLine(string.Format("Refresh rate  : {0} Hz", refreshRate));
-            sb.AppendLine(string.Format("Panel type    : {0}", displayPanel));
+
+            sb.AppendLine("CLASS 05 | DISPLAY");
+            sb.AppendLine("05.01 Resolution    : " + resFormat);
+            sb.AppendLine(string.Format("05.02 Refresh rate  : {0} Hz", refreshRate));
+            sb.AppendLine("05.03 Panel type    : " + displayPanel);
             sb.AppendLine();
-            sb.AppendLine("STORAGE");
-            sb.AppendLine(string.Format("Brand         : {0}", ssdBrand));
-            sb.AppendLine(string.Format("Model         : {0}", diskModel));
-            sb.AppendLine(string.Format("Type          : {0}", diskType));
-            sb.AppendLine(string.Format("Capacity      : {0}", diskCapacity));
-            sb.AppendLine(string.Format("Health        : {0}", diskHealth));
-            sb.AppendLine(string.Format("Temperature   : {0}", diskTempStr));
+
+            sb.AppendLine("CLASS 06 | STORAGE");
+            sb.AppendLine("06.01 Brand         : " + ssdBrand);
+            sb.AppendLine("06.02 Model         : " + diskModel);
+            sb.AppendLine("06.03 Type          : " + diskType);
+            sb.AppendLine("06.04 Capacity      : " + diskCapacity);
+            sb.AppendLine("06.05 Health        : " + diskHealth);
+            sb.AppendLine("06.06 Temperature   : " + diskTempStr);
             sb.AppendLine();
-            sb.AppendLine(string.Format("Report: {0}", reportFileName));
-            sb.AppendLine("Created and copyright (c) by Alam Ar Rafi");
+
+            sb.AppendLine("CLASS 07 | CONNECTIVITY");
+            sb.AppendLine("07.01 Wi-Fi         : " + wifiStatus);
+            sb.AppendLine("07.02 Internet      : " + internetStatus);
+            sb.AppendLine();
+            sb.AppendLine("REPORT FILE        : " + reportFileName);
+            sb.AppendLine("Created and maintained by Alam Ar Rafi");
 
             string reportContent = sb.ToString();
             Console.WriteLine(reportContent);
@@ -473,12 +490,7 @@ namespace LaptopInfo
             // Write to text file
             try
             {
-                string header = "LaptopInfo  |  Alam Ar Rafi\r\n------------------------------\r\n" +
-                                "Scanning hardware...\r\n" +
-                                "Wi-Fi         : " + wifiStatus + "\r\n" +
-                                "Internet      : " + internetStatus + "\r\n" +
-                                "Local reference map : CPU + RAM + display + SSD storage specs\r\n";
-                File.WriteAllText(reportPath, header + reportContent, Encoding.UTF8);
+                File.WriteAllText(reportPath, reportContent, Encoding.UTF8);
                 Console.ForegroundColor = ConsoleColor.DarkGray;
                 Console.WriteLine("Saved text file: " + reportPath);
                 Console.ResetColor();

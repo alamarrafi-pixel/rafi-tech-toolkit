@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"syscall"
 	"time"
@@ -25,7 +26,7 @@ import (
 )
 
 const (
-	version = "1.1.0"
+	version = "1.2.0"
 
 	fileDeviceBattery = 0x00000029
 	fileReadAccess    = 0x0001
@@ -125,8 +126,9 @@ func main() {
 		if enumErr != nil {
 			message = enumErr.Error()
 		}
-		fmt.Println("ERROR: Battery information could not be read from Windows.")
-		fmt.Println(message)
+		fmt.Println("CLASS 90 | ERROR AND DIAGNOSTICS")
+		fmt.Println("90.01 Battery information could not be read from Windows.")
+		fmt.Println("90.02 " + message)
 		if err := writeErrorReport(message); err != nil {
 			fmt.Printf("Report could not be saved: %v\n", err)
 		} else {
@@ -139,11 +141,17 @@ func main() {
 		return
 	}
 
-	for i, b := range batteries {
-		if len(batteries) > 1 {
-			fmt.Printf("BATTERY %d\n", i+1)
+	sort.SliceStable(batteries, func(i, j int) bool {
+		left := strings.ToLower(batteries[i].DeviceName)
+		right := strings.ToLower(batteries[j].DeviceName)
+		if left == right {
+			return strings.ToLower(batteries[i].SerialNumber) < strings.ToLower(batteries[j].SerialNumber)
 		}
-		printBattery(b)
+		return left < right
+	})
+
+	for i, b := range batteries {
+		printBattery(i+1, b)
 	}
 
 	report := buildReport(batteries, "")
@@ -167,6 +175,7 @@ func printHeader() {
 	fmt.Println("                  BATTERY CHECKER")
 	fmt.Printf("                     Version %s\n", version)
 	fmt.Println("============================================================")
+	fmt.Println("CLASS 03 | BATTERY HEALTH AND CAPACITY")
 	printCredit()
 	fmt.Println()
 }
@@ -453,44 +462,40 @@ func queryStatus(handle syscall.Handle, tag uint32) (string, uint32) {
 	return strings.Join(labels, ", "), voltage
 }
 
-func printBattery(b BatteryResult) {
+func printBattery(index int, b BatteryResult) {
+	sectionID := fmt.Sprintf("03.%02d", index)
 	fmt.Println("------------------------------------------------------------")
-	if b.DeviceName != "" {
-		fmt.Printf("Battery Device       : %s\n", b.DeviceName)
-	}
-	if b.Manufacturer != "" {
-		fmt.Printf("Manufacturer         : %s\n", b.Manufacturer)
-	}
-	if b.Chemistry != "" {
-		fmt.Printf("Chemistry             : %s\n", b.Chemistry)
-	}
-	if b.Status != "" {
-		fmt.Printf("Power Status          : %s\n", b.Status)
-	}
+	fmt.Printf("%s | BATTERY DEVICE %02d\n", sectionID, index)
+	printConsoleField(sectionID+".01", "Device name", b.DeviceName)
+	printConsoleField(sectionID+".02", "Manufacturer", b.Manufacturer)
+	printConsoleField(sectionID+".03", "Serial number", b.SerialNumber)
+	printConsoleField(sectionID+".04", "Chemistry", b.Chemistry)
+	printConsoleField(sectionID+".05", "Power status", b.Status)
 	if b.VoltageMV > 0 {
-		fmt.Printf("Voltage               : %s mV\n", comma(uint64(b.VoltageMV)))
-	}
-	if b.DesignCapacity != 0 && b.DesignCapacity != unknownCapacity {
-		fmt.Printf("Design Capacity      : %s mWh\n", comma(uint64(b.DesignCapacity)))
+		printConsoleField(sectionID+".06", "Voltage", comma(uint64(b.VoltageMV))+" mV")
 	} else {
-		fmt.Println("Design Capacity      : Not reported")
+		printConsoleField(sectionID+".06", "Voltage", "Not reported")
 	}
-	if b.FullCapacity != 0 && b.FullCapacity != unknownCapacity {
-		fmt.Printf("Full Charge Capacity : %s mWh\n", comma(uint64(b.FullCapacity)))
-	} else {
-		fmt.Println("Full Charge Capacity : Not reported")
-	}
+	printConsoleField(sectionID+".07", "Design capacity", fmtCapacity(b.DesignCapacity))
+	printConsoleField(sectionID+".08", "Full charge capacity", fmtCapacity(b.FullCapacity))
 	if b.HasHealth {
-		fmt.Printf("Battery Health       : %.2f%%\n", b.HealthPercent)
+		printConsoleField(sectionID+".09", "Battery health", fmt.Sprintf("%.2f%%", b.HealthPercent))
 	} else {
-		fmt.Println("Battery Health       : Cannot calculate")
+		printConsoleField(sectionID+".09", "Battery health", "Cannot calculate")
 	}
 	if b.HasCycleCount {
-		fmt.Printf("Cycle Count          : %s\n", comma(uint64(b.CycleCount)))
+		printConsoleField(sectionID+".10", "Cycle count", comma(uint64(b.CycleCount)))
 	} else {
-		fmt.Println("Cycle Count          : Not reported by battery")
+		printConsoleField(sectionID+".10", "Cycle count", "Not reported by battery")
 	}
 	fmt.Println("------------------------------------------------------------")
+}
+
+func printConsoleField(id, label, value string) {
+	if strings.TrimSpace(value) == "" {
+		value = "Not reported"
+	}
+	fmt.Printf("%-9s %-22s : %s\n", id, label, value)
 }
 
 func buildReport(batteries []BatteryResult, extra string) string {
@@ -500,53 +505,58 @@ func buildReport(batteries []BatteryResult, extra string) string {
 	out.WriteString("============================================================\r\n\r\n")
 	out.WriteString("© 2026 Alam Ar Rafi | Made by @Alam Ar Rafi\r\n\r\n")
 	computer, _ := os.Hostname()
-	out.WriteString(fmt.Sprintf("Computer Name : %s\r\n", computer))
-	out.WriteString(fmt.Sprintf("Report Date   : %s\r\n\r\n", time.Now().Format("2006-01-02 15:04:05")))
+	out.WriteString("CLASS 00 | REPORT METADATA\r\n")
+	writeReportField(&out, "00.01", "Toolkit version", version)
+	writeReportField(&out, "00.02", "Computer name", computer)
+	writeReportField(&out, "00.03", "Report date", time.Now().Format("2006-01-02 15:04:05"))
+	out.WriteString("\r\nCLASS 03 | BATTERY HEALTH AND CAPACITY\r\n")
 	for i, b := range batteries {
-		if len(batteries) > 1 {
-			out.WriteString(fmt.Sprintf("BATTERY %d\r\n", i+1))
-		}
-		out.WriteString("------------------------------------------------------------\r\n")
-		writeReportField(&out, "Battery Device", b.DeviceName)
-		writeReportField(&out, "Manufacturer", b.Manufacturer)
-		writeReportField(&out, "Serial Number", b.SerialNumber)
-		writeReportField(&out, "Chemistry", b.Chemistry)
-		writeReportField(&out, "Status", b.Status)
+		sectionID := fmt.Sprintf("03.%02d", i+1)
+		out.WriteString(fmt.Sprintf("\r\n%s | BATTERY DEVICE %02d\r\n", sectionID, i+1))
+		writeReportField(&out, sectionID+".01", "Battery device", b.DeviceName)
+		writeReportField(&out, sectionID+".02", "Manufacturer", b.Manufacturer)
+		writeReportField(&out, sectionID+".03", "Serial number", b.SerialNumber)
+		writeReportField(&out, sectionID+".04", "Chemistry", b.Chemistry)
+		writeReportField(&out, sectionID+".05", "Status", b.Status)
 		if b.VoltageMV > 0 {
-			writeReportField(&out, "Voltage", fmt.Sprintf("%s mV", comma(uint64(b.VoltageMV))))
-		}
-		writeReportField(&out, "Design Capacity", fmtCapacity(b.DesignCapacity))
-		writeReportField(&out, "Full Charge Capacity", fmtCapacity(b.FullCapacity))
-		if b.HasHealth {
-			writeReportField(&out, "Battery Health", fmt.Sprintf("%.2f%%", b.HealthPercent))
-			out.WriteString("\r\nHealth Calculation : Full Charge Capacity / Design Capacity x 100\r\n")
-			out.WriteString(fmt.Sprintf("                     %s / %s x 100 = %.2f%%\r\n",
-				comma(uint64(b.FullCapacity)), comma(uint64(b.DesignCapacity)), b.HealthPercent))
+			writeReportField(&out, sectionID+".06", "Voltage", fmt.Sprintf("%s mV", comma(uint64(b.VoltageMV))))
 		} else {
-			writeReportField(&out, "Battery Health", "Cannot calculate (relative/missing capacity data)")
+			writeReportField(&out, sectionID+".06", "Voltage", "Not reported")
+		}
+		writeReportField(&out, sectionID+".07", "Design capacity", fmtCapacity(b.DesignCapacity))
+		writeReportField(&out, sectionID+".08", "Full charge capacity", fmtCapacity(b.FullCapacity))
+		if b.HasHealth {
+			writeReportField(&out, sectionID+".09", "Battery health", fmt.Sprintf("%.2f%%", b.HealthPercent))
+		} else {
+			writeReportField(&out, sectionID+".09", "Battery health", "Cannot calculate (relative/missing capacity data)")
 		}
 		if b.HasCycleCount {
-			writeReportField(&out, "Cycle Count", comma(uint64(b.CycleCount)))
+			writeReportField(&out, sectionID+".10", "Cycle count", comma(uint64(b.CycleCount)))
 		} else {
-			writeReportField(&out, "Cycle Count", "Not reported by battery")
+			writeReportField(&out, sectionID+".10", "Cycle count", "Not reported by battery")
 		}
-		out.WriteString("\r\n")
+		if b.HasHealth {
+			out.WriteString("\r\n" + sectionID + ".11 | HEALTH CALCULATION\r\n")
+			out.WriteString(fmt.Sprintf("%s.11.01 Formula : Full charge capacity / Design capacity x 100\r\n", sectionID))
+			out.WriteString(fmt.Sprintf("%s.11.02 Result  : %s / %s x 100 = %.2f%%\r\n",
+				sectionID, comma(uint64(b.FullCapacity)), comma(uint64(b.DesignCapacity)), b.HealthPercent))
+		}
 	}
 	if extra != "" {
-		out.WriteString("ERROR / DIAGNOSTICS\r\n")
-		out.WriteString(extra + "\r\n\r\n")
+		out.WriteString("\r\nCLASS 90 | ERROR AND DIAGNOSTICS\r\n")
+		out.WriteString("90.01 " + extra + "\r\n")
 	}
-	out.WriteString("============================================================\r\n")
+	out.WriteString("\r\n============================================================\r\n")
 	out.WriteString("                       END OF REPORT\r\n")
 	out.WriteString("============================================================\r\n")
 	return out.String()
 }
 
-func writeReportField(out *strings.Builder, label, value string) {
+func writeReportField(out *strings.Builder, id, label, value string) {
 	if value == "" {
 		value = "Not reported"
 	}
-	out.WriteString(fmt.Sprintf("%-21s: %s\r\n", label, value))
+	out.WriteString(fmt.Sprintf("%-10s %-22s : %s\r\n", id, label, value))
 }
 
 func fmtCapacity(value uint32) string {
@@ -607,9 +617,14 @@ func writeReport(path, content string) error {
 }
 
 func writeErrorReport(message string) error {
+	computer, _ := os.Hostname()
 	content := "LAPTOP BATTERY REPORT\r\n\r\n" +
 		"© 2026 Alam Ar Rafi | Made by @Alam Ar Rafi\r\n\r\n" +
-		"ERROR: Battery information could not be read from Windows.\r\n" + message + "\r\n" +
-		"\r\nGenerated: " + time.Now().Format("2006-01-02 15:04:05") + "\r\n"
+		"CLASS 00 | REPORT METADATA\r\n" +
+		fmt.Sprintf("00.01 Toolkit version : %s\r\n", version) +
+		fmt.Sprintf("00.02 Computer name   : %s\r\n", computer) +
+		fmt.Sprintf("00.03 Generated       : %s\r\n\r\n", time.Now().Format("2006-01-02 15:04:05")) +
+		"CLASS 90 | ERROR AND DIAGNOSTICS\r\n" +
+		"90.01 Battery information could not be read from Windows.\r\n" + message + "\r\n"
 	return writeReport(reportPath(), content)
 }

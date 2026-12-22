@@ -19,23 +19,37 @@ $null = New-Item -ItemType Directory -Path $CacheRoot -Force
 # SHA-256 checks protect downloaded utilities against incomplete/corrupted files.
 # When replacing a binary, update its hash here as well.
 $ExpectedHashes = @{
-    'BatteryChecker.exe' = 'edb935f669d1083be7b95916dad14083cbe278da64af6d7e97f1666805f79a1e'
-    'Hardware-Test-Bench.ps1'  = '45c44dd99ed7bf8639954faa52b22edfe10b57fad4814b335d658183d4dfe599'
-    'Security-Exclusion-Cleanup.ps1' = 'c2c956c9d820354f8d65d2856c295739f0e8437bef8e711372c89e375ae79bcd'
+    'BatteryChecker.exe' = 'e95d23c177051c5ee0fd24f8112348d6a0f1395b870523bf54fa3fe50c1cb518'
+    'Hardware-Test-Bench.ps1'  = '17364e754c7484c60518c540b68121266743f350b46b81143285d5a5960e0cfe'
+    'Security-Exclusion-Cleanup.ps1' = 'e17ce1abee8c8ae17ad5f20450c17d25f1f6fe7dd863f9a0ee0c2dadb9491478'
     'BenchDiagLauncher-x64.exe' = 'ba9f2ea36d8b5729c3682e416b406e69042bb064e64995449cb75fa09be0b971'
     'BenchDiagLauncher-x86.exe' = '56711604e6040ef4f0977af3f27f59cc4bbc6f690c429a1bedbc106b83f72190'
-    'C-Shrink-Helper.exe'        = '0ed519b616ddb0353a731af43e6f63ce541556241584467ab6c40d9e74729873'
-    'LaptopInfo.cs'              = '588fca5aa45e7581cb9b8eb6989e80371fc421b0a4bde268176ca98f146d67db'
+    'C-Shrink-Helper.exe'        = '415d33a562960cef080926663681ea27c188173957f918cf3fcdf3fdf9ffdc56'
+    'LaptopInfo.cs'              = 'c0048767b79ac6e96a7e730c70450d8cf4ee2b1d38647f20ef19e7404c3f66e4'
 }
 
 function Write-Header {
     Clear-Host
+    $architecture = if ([Environment]::Is64BitOperatingSystem) { 'x64' } else { 'x86' }
     Write-Host ''
-    Write-Host '============================================================' -ForegroundColor Cyan
-    Write-Host '                    RAFI TECH TOOLKIT' -ForegroundColor White
-    Write-Host '       Version 1.3.1 | Windows 10 / Windows 11' -ForegroundColor DarkGray
-    Write-Host '============================================================' -ForegroundColor Cyan
+    Write-Host '  +================================================================+' -ForegroundColor Cyan
+    Write-Host '  |                       RAFI TECH TOOLKIT                       |' -ForegroundColor White
+    Write-Host '  |                 SYSTEM UTILITIES  /  VERSION 1.4.0             |' -ForegroundColor DarkGray
+    Write-Host '  +================================================================+' -ForegroundColor Cyan
+    Write-Host ("  DEVICE  : {0}" -f $env:COMPUTERNAME) -ForegroundColor Gray
+    Write-Host ("  PLATFORM: Windows PowerShell {0}  |  {1}" -f $PSVersionTable.PSVersion, $architecture) -ForegroundColor DarkGray
     Write-Host ''
+}
+
+function Write-MenuClass {
+    param([string]$Number, [string]$Title)
+    Write-Host ("  CLASS {0}  |  {1}" -f $Number, $Title) -ForegroundColor Cyan
+}
+
+function Write-MenuTool {
+    param([string]$Number, [string]$Title, [string]$Description)
+    Write-Host ("    [{0}] {1}" -f $Number, $Title) -ForegroundColor White
+    Write-Host ("         {0}" -f $Description) -ForegroundColor DarkGray
 }
 
 function Get-ToolkitAsset {
@@ -87,10 +101,10 @@ function Get-ToolkitAsset {
 
 function Wait-ForHome {
     Write-Host ''
-    Write-Host '0. Back to home screen' -ForegroundColor Green
+    Write-Host '00. Back to home screen' -ForegroundColor Green
     do {
-        $answer = (Read-Host 'Enter 0 to return to the main menu').Trim()
-    } until ($answer -eq '0')
+        $answer = (Read-Host 'Enter 00 to return to the main menu').Trim()
+    } until ($answer -match '^(0|00)$')
 }
 
 function Start-ToolkitTool {
@@ -188,28 +202,29 @@ if ($PSVersionTable.PSVersion.Major -lt 5) {
 while ($true) {
     Write-Header
 
-    Write-Host '  [1] Hardware Test Bench' -ForegroundColor White
-    Write-Host '      Monitor | Keyboard | Touchscreen | Headphone audio' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  [2] Laptop Hardware Information' -ForegroundColor White
-    Write-Host '      CPU | RAM | GPU | Display | Storage report' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  [3] Battery Health Checker' -ForegroundColor White
-    Write-Host '      Battery design capacity | Full charge capacity | Health' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  [4] C: Shrink Calculator' -ForegroundColor White
-    Write-Host '      Calculate shrink size in MB | Copy result to clipboard' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  [5] Remove Microsoft Defender Exclusions' -ForegroundColor White
-    Write-Host '      Back up exclusions | Clear local entries | Optional Full Scan' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  [6] Microsoft Activation Scripts (MAS)' -ForegroundColor White
-    Write-Host '      Launch the official third-party MAS menu in a separate window' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  [0] Exit Toolkit' -ForegroundColor Yellow
+    Write-MenuClass '01' 'DIAGNOSTICS'
+    Write-MenuTool '01' 'Hardware Test Bench' 'Monitor, keyboard, touchscreen and left/right audio tests'
     Write-Host ''
 
-    $choice = (Read-Host 'Select an option').Trim()
+    Write-MenuClass '02' 'HARDWARE INVENTORY'
+    Write-MenuTool '02' 'Laptop Hardware Information' 'System identity, CPU, RAM, graphics, display and storage'
+    Write-MenuTool '03' 'Battery Health Checker' 'Design capacity, full-charge capacity, health and cycle count'
+    Write-Host ''
+
+    Write-MenuClass '03' 'STORAGE UTILITIES'
+    Write-MenuTool '04' 'C: Shrink Calculator' 'Calculate a shrink amount in MB and copy the number'
+    Write-Host ''
+
+    Write-MenuClass '04' 'SECURITY AND WINDOWS'
+    Write-MenuTool '05' 'Microsoft Defender Exclusion Cleanup' 'Back up exclusions, review entries and request an optional scan'
+    Write-MenuTool '06' 'Microsoft Activation Scripts (MAS)' 'Open the third-party MAS menu in a separate PowerShell window'
+    Write-Host ''
+
+    Write-Host '  [00] Exit Toolkit' -ForegroundColor Yellow
+    Write-Host ''
+
+    $choice = (Read-Host 'Select a tool [00-06]').Trim()
+    if ($choice -match '^\d{1,2}$') { $choice = ([int]$choice).ToString() }
 
     switch ($choice) {
         '1' {
@@ -258,7 +273,7 @@ while ($true) {
             return
         }
         default {
-            Write-Host 'Invalid option. Please choose 0, 1, 2, 3, or 4.' -ForegroundColor Red
+            Write-Host 'Invalid option. Enter a tool number from 01 to 06, or 00 to exit.' -ForegroundColor Red
             Start-Sleep -Milliseconds 900
         }
     }

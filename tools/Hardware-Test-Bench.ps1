@@ -13,17 +13,17 @@ Write-Host '  ============================================================' -For
 Write-Host '                    HARDWARE TEST BENCH' -ForegroundColor Cyan
 Write-Host '  ============================================================' -ForegroundColor DarkCyan
 Write-Host ''
-Write-Host '  Test pages:' -ForegroundColor White
-Write-Host '    1. Monitor test'
-Write-Host '    2. Keyboard test'
-Write-Host '    3. Touchscreen test'
-Write-Host '    4. Headphone left/right audio test'
+Write-Host '  CLASS 01 | DIAGNOSTIC TEST PAGES' -ForegroundColor White
+Write-Host '    01. Monitor test'
+Write-Host '    02. Keyboard test'
+Write-Host '    03. Touchscreen test'
+Write-Host '    04. Headphone left/right audio test' 
 Write-Host ''
-Write-Host '  Optional Windows preferences:' -ForegroundColor Yellow
-Write-Host '    - Show This PC on the desktop'
-Write-Host '    - Set Windows region and time zone to Bangladesh'
-Write-Host '    - Enable Windows Time synchronization'
-Write-Host '    - Enable Get the latest updates as soon as they are available'
+Write-Host '  CLASS 02 | OPTIONAL WINDOWS PREFERENCES' -ForegroundColor Yellow
+Write-Host '    02.01 Show This PC on the desktop'
+Write-Host '    02.02 Set Windows region and time zone to Bangladesh'
+Write-Host '    02.03 Enable Windows Time synchronization'
+Write-Host '    02.04 Enable the latest-updates preference' 
 Write-Host ''
 Write-Host '  The preferences are optional. The test pages work either way.' -ForegroundColor Gray
 $apply = (Read-Host '  Apply the optional Windows preferences now? (Y/N)').Trim()
@@ -90,7 +90,7 @@ else {
 }
 
 Write-Host ''
-Write-Host '  Opening the four diagnostic pages...' -ForegroundColor Cyan
+Write-Host '  Opening diagnostic pages in sequence 01-04...' -ForegroundColor Cyan
 $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
 $edgeCandidates = @(
     (Join-Path $programFilesX86 'Microsoft\Edge\Application\msedge.exe'),
@@ -103,11 +103,11 @@ try {
     if ($edgePath) {
         $edgeArgs = @('--no-first-run', '--no-default-browser-check', '--new-window') + $testUrls
         Start-Process -FilePath $edgePath -ArgumentList $edgeArgs -ErrorAction Stop
-        Write-Host '  [OK] All four test pages were sent to Microsoft Edge.' -ForegroundColor Green
+        Write-Host '  [OK] Test pages 01-04 were sent to Microsoft Edge.' -ForegroundColor Green
     }
     else {
         foreach ($url in $testUrls) { Start-Process -FilePath $url -ErrorAction Stop }
-        Write-Host '  [OK] Test pages were sent to the default browser.' -ForegroundColor Green
+        Write-Host '  [OK] Test pages 01-04 were sent to the default browser.' -ForegroundColor Green
     }
 }
 catch {

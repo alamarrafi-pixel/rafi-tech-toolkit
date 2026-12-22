@@ -4,17 +4,22 @@ $ErrorActionPreference = 'SilentlyContinue'
 $reportLines = New-Object 'System.Collections.Generic.List[string]'
 [void]$reportLines.Add('RAFI TECH TOOLKIT - LAPTOP HARDWARE REPORT')
 [void]$reportLines.Add('Created and maintained by Alam Ar Rafi')
-[void]$reportLines.Add(('Generated: ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')))
-
-function Add-HardwareSection([string]$Title) {
+[void]$reportLines.Add('')
+$script:HardwareSectionNumber = '00'
+$script:HardwareRowNumber = 0
+function Add-HardwareSection([string]$Number, [string]$Title) {
+    $script:HardwareSectionNumber = $Number
+    $script:HardwareRowNumber = 0
     [void]$reportLines.Add('')
-    [void]$reportLines.Add(('=' * 72))
-    [void]$reportLines.Add(('  ' + $Title))
-    [void]$reportLines.Add(('=' * 72))
+    [void]$reportLines.Add(('=' * 78))
+    [void]$reportLines.Add(('  CLASS {0} | {1}' -f $Number, $Title))
+    [void]$reportLines.Add(('=' * 78))
 }
 function Add-HardwareRow([string]$Label, $Value) {
+    $script:HardwareRowNumber++
     if ($null -eq $Value -or [string]::IsNullOrWhiteSpace([string]$Value)) { $Value = 'Not reported by Windows/firmware' }
-    [void]$reportLines.Add(('{0,-30}: {1}' -f $Label, $Value))
+    $rowId = '{0}.{1:D2}' -f $script:HardwareSectionNumber, $script:HardwareRowNumber
+    [void]$reportLines.Add(('{0,-7} {1,-30}: {2}' -f $rowId, $Label, $Value))
 }
 function Format-GB($Bytes) {
     if ($null -eq $Bytes -or [double]$Bytes -le 0) { return 'Not reported' }
@@ -33,16 +38,21 @@ $computer = Get-CimInstance -ClassName Win32_ComputerSystem | Select-Object -Fir
 $bios = Get-CimInstance -ClassName Win32_BIOS | Select-Object -First 1
 $board = Get-CimInstance -ClassName Win32_BaseBoard | Select-Object -First 1
 $os = Get-CimInstance -ClassName Win32_OperatingSystem | Select-Object -First 1
-$processors = @(Get-CimInstance -ClassName Win32_Processor)
-$memoryModules = @(Get-CimInstance -ClassName Win32_PhysicalMemory)
+$processors = @(Get-CimInstance -ClassName Win32_Processor | Sort-Object Name)
+$memoryModules = @(Get-CimInstance -ClassName Win32_PhysicalMemory | Sort-Object DeviceLocator, BankLabel, PartNumber)
 $memoryArray = Get-CimInstance -ClassName Win32_PhysicalMemoryArray | Select-Object -First 1
-$videoControllers = @(Get-CimInstance -ClassName Win32_VideoController)
-$diskDrives = @(Get-CimInstance -ClassName Win32_DiskDrive)
-$batteryDevices = @(Get-CimInstance -ClassName Win32_Battery)
+$videoControllers = @(Get-CimInstance -ClassName Win32_VideoController | Sort-Object Name)
+$diskDrives = @(Get-CimInstance -ClassName Win32_DiskDrive | Sort-Object Index, Model)
+$batteryDevices = @(Get-CimInstance -ClassName Win32_Battery | Sort-Object Name)
 $physicalDisks = @()
-if (Get-Command Get-PhysicalDisk -ErrorAction SilentlyContinue) { $physicalDisks = @(Get-PhysicalDisk) }
+if (Get-Command Get-PhysicalDisk -ErrorAction SilentlyContinue) { $physicalDisks = @(Get-PhysicalDisk | Sort-Object FriendlyName) }
 
-Add-HardwareSection 'SYSTEM IDENTITY'
+Add-HardwareSection '00' 'REPORT METADATA'
+Add-HardwareRow 'Toolkit version' '1.4.0'
+Add-HardwareRow 'Generated' (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+Add-HardwareRow 'Computer name' $env:COMPUTERNAME
+
+Add-HardwareSection '01' 'SYSTEM IDENTITY'
 Add-HardwareRow 'Manufacturer' $computer.Manufacturer
 Add-HardwareRow 'System model' $computer.Model
 Add-HardwareRow 'System serial number' $bios.SerialNumber
@@ -57,7 +67,7 @@ Add-HardwareRow 'Windows architecture' $os.OSArchitecture
 Add-HardwareRow 'Last boot time' $os.LastBootUpTime
 Add-HardwareRow 'System RAM visible to Windows' (Format-GB $computer.TotalPhysicalMemory)
 
-Add-HardwareSection 'PROCESSOR'
+Add-HardwareSection '02' 'PROCESSOR'
 if ($processors.Count -eq 0) { Add-HardwareRow 'Processor' 'Not detected' }
 foreach ($processor in $processors) {
     Add-HardwareRow 'Processor model' $processor.Name.Trim()
@@ -72,7 +82,7 @@ foreach ($processor in $processors) {
 }
 Add-HardwareRow 'Clock note' 'Windows CIM values are firmware-reported; they are not guaranteed CPU base/turbo specifications.'
 
-Add-HardwareSection 'MEMORY'
+Add-HardwareSection '03' 'MEMORY'
 $totalModuleBytes = 0.0
 foreach ($module in $memoryModules) { if ($module.Capacity) { $totalModuleBytes += [double]$module.Capacity } }
 Add-HardwareRow 'Installed module capacity' (Format-GB $totalModuleBytes)
@@ -102,7 +112,7 @@ foreach ($module in $memoryModules) {
 }
 Add-HardwareRow 'Upgradeability note' 'Windows firmware does not reliably identify soldered RAM or guarantee free upgrade slots. Confirm with the service manual.'
 
-Add-HardwareSection 'GRAPHICS AND DISPLAY'
+Add-HardwareSection '04' 'GRAPHICS AND DISPLAY'
 if ($videoControllers.Count -eq 0) { Add-HardwareRow 'Graphics adapter' 'Not detected' }
 foreach ($gpu in $videoControllers) {
     Add-HardwareRow 'Graphics adapter' $gpu.Name
@@ -114,7 +124,7 @@ foreach ($gpu in $videoControllers) {
 }
 Add-HardwareRow 'VRAM note' 'The Win32_VideoController AdapterRAM field can be limited or inaccurate on modern GPUs.'
 
-Add-HardwareSection 'STORAGE'
+Add-HardwareSection '05' 'STORAGE'
 if ($physicalDisks.Count -gt 0) {
     foreach ($disk in $physicalDisks) {
         Add-HardwareRow 'Physical disk' $disk.FriendlyName
@@ -135,12 +145,12 @@ else {
         Add-HardwareRow 'Disk serial' $disk.SerialNumber
     }
 }
-$volumes = @(Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType=3')
+$volumes = @(Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType=3' | Sort-Object DeviceID)
 foreach ($volume in $volumes) {
     Add-HardwareRow "Volume $($volume.DeviceID)" (('{0:N2} GB total / {1:N2} GB free' -f ($volume.Size / 1GB), ($volume.FreeSpace / 1GB)))
 }
 
-Add-HardwareSection 'BATTERY'
+Add-HardwareSection '06' 'BATTERY'
 if ($batteryDevices.Count -eq 0) { Add-HardwareRow 'Battery' 'No battery reported by Win32_Battery' }
 foreach ($battery in $batteryDevices) {
     Add-HardwareRow 'Battery name' $battery.Name
@@ -150,8 +160,8 @@ foreach ($battery in $batteryDevices) {
 }
 Add-HardwareRow 'Detailed battery health' 'Use menu option 3 (native Battery Class Driver checker).'
 
-Add-HardwareSection 'NETWORK'
-$enabledAdapters = @(Get-CimInstance -ClassName Win32_NetworkAdapter | Where-Object { $_.NetEnabled -eq $true })
+Add-HardwareSection '07' 'NETWORK'
+$enabledAdapters = @(Get-CimInstance -ClassName Win32_NetworkAdapter | Where-Object { $_.NetEnabled -eq $true } | Sort-Object Name)
 if ($enabledAdapters.Count -eq 0) { Add-HardwareRow 'Enabled network adapter' 'None detected' }
 foreach ($adapter in $enabledAdapters) {
     Add-HardwareRow 'Enabled adapter' $adapter.Name

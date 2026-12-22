@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	bytesPerMB = uint64(1024 * 1024)
-	bytesPerGB = uint64(1024 * 1024 * 1024)
+	bytesPerMB    = uint64(1024 * 1024)
+	bytesPerGB    = uint64(1024 * 1024 * 1024)
 	cfUnicodeText = uintptr(13)
 	gmemMoveable  = uintptr(0x0002)
 )
@@ -66,13 +66,16 @@ func run() error {
 	fmt.Println("============================================================")
 	setColor("white")
 	fmt.Println("                    C: SHRINK HELPER")
+	fmt.Println("                       Version 1.4.0")
 	setColor("cyan")
 	fmt.Println("============================================================")
 	resetColor()
-	fmt.Printf("Drive detected : C:\\\n")
-	fmt.Printf("Total size     : %s MB  (%s GB)\n", commaInt(info.totalMB), formatGB(float64(info.totalMB)/1024.0))
-	fmt.Printf("Currently used : %s GB\n", formatGB(float64(info.usedBytes)/float64(bytesPerGB)))
+	fmt.Println("CLASS 00 | DRIVE STATUS")
+	fmt.Printf("00.01 Drive detected : C:\\\n")
+	fmt.Printf("00.02 Total size     : %s MB  (%s GB)\n", commaInt(info.totalMB), formatGB(float64(info.totalMB)/1024.0))
+	fmt.Printf("00.03 Currently used : %s GB\n", formatGB(float64(info.usedBytes)/float64(bytesPerGB)))
 	fmt.Println("------------------------------------------------------------")
+	fmt.Println("CLASS 01 | INPUT")
 	fmt.Println("Enter the size you want to KEEP on C: (in GB).")
 	fmt.Println("Example: 120 or 120.5")
 
@@ -107,12 +110,12 @@ func run() error {
 
 		fmt.Println()
 		setColor("cyan")
-		fmt.Println("---------------------- CALCULATION -------------------------")
+		fmt.Println("CLASS 02 | CALCULATION RESULT")
 		resetColor()
-		fmt.Printf("C: total size : %s MB\n", commaInt(info.totalMB))
-		fmt.Printf("Keep on C:    : %s MB  (%s GB)\n", commaInt(targetMB), formatGB(float64(targetMB)/1024.0))
+		fmt.Printf("02.01 Current C: size : %s MB\n", commaInt(info.totalMB))
+		fmt.Printf("02.02 Keep on C:       : %s MB  (%s GB)\n", commaInt(targetMB), formatGB(float64(targetMB)/1024.0))
 		setColor("green")
-		fmt.Printf("SHRINK BY     : %s MB\n", commaInt(shrinkMB))
+		fmt.Printf("02.03 SHRINK AMOUNT    : %s MB\n", commaInt(shrinkMB))
 		resetColor()
 
 		if targetBytes < info.usedBytes {
