@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - 'source/batterychecker.go'
+      - 'source/LaptopInfo.cs'
+      - 'tools/Hardware-Test-Bench.ps1'
+      - 'Launch.ps1'
       - 'Build.bat'
       - 'Create-ShortLink.ps1'
       - '.github/workflows/build-battery-checker.yml'
