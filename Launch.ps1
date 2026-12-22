@@ -20,7 +20,7 @@ New-Item -ItemType Directory -Path $ReportsRoot -Force | Out-Null
 $ExpectedHashes = @{
     'Hardware-Test-Bench.ps1'   = '45c44dd99ed7bf8639954faa52b22edfe10b57fad4814b335d658183d4dfe599'
     'Laptop-Hardware-Info.ps1'  = '2fb0c64e5b188e1f5ff978adddb2fca34c7c2ded9bbefdf0d96f81329138129f'
-    'BatteryChecker.exe'        = 'adb089713503bc3472ee227b8273b7a7a7f1377e5b545a09815e08f78705221f'
+    'BatteryChecker.exe' = 'edb935f669d1083be7b95916dad14083cbe278da64af6d7e97f1666805f79a1e'
     'C-Shrink-Calculator.ps1'   = 'c027948540724765a298288125c8c4d983bf347255559953ea225cb4e2de26b9'
 }
 
