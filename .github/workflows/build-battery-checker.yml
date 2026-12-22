@@ -24,6 +24,34 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      - name: Validate PowerShell syntax
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $paths = @(
+            'Launch.ps1',
+            'Create-ShortLink.ps1',
+            'tools\Hardware-Test-Bench.ps1',
+            'tools\Laptop-Hardware-Info.ps1',
+            'tools\C-Shrink-Calculator.ps1'
+          )
+          foreach ($path in $paths) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Resolve-Path $path).Path,
+              [ref]$tokens,
+              [ref]$errors
+            ) | Out-Null
+            if ($errors.Count -gt 0) {
+              foreach ($parseError in $errors) {
+                Write-Host ("{0}: {1}" -f $path, $parseError.Message) -ForegroundColor Red
+              }
+              throw "PowerShell syntax errors found in $path."
+            }
+            Write-Host "PowerShell syntax OK: $path"
+          }
+
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
