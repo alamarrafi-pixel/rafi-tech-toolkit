@@ -1,18 +1,18 @@
 # Rafi Tech Toolkit
 
-A GitHub-hosted PowerShell menu for Windows 10/11. It downloads only the selected tool, checks its SHA-256, and runs it locally.
+A GitHub-hosted Windows 10/11 command-line toolkit. The launcher downloads only the selected tool and verifies its SHA-256 before execution.
 
 ## Menu
 
-| Key | Tool | Purpose |
+| Key | Utility | Purpose |
 |---|---|---|
-| 1 | Hardware Test Bench | Opens monitor, keyboard, touchscreen and left/right audio tests. Offers the optional Windows setup actions used by the original test bench. |
-| 2 | Laptop Hardware Information | Creates a read-only hardware report covering CPU, RAM, GPU, motherboard, BIOS, storage, battery and network. |
-| 3 | Battery Health Checker | Reads battery capacity where Windows exposes it and creates a detailed Windows battery report. |
-| 4 | C: Shrink Calculator | Calculates the MB shrink amount and copies it to the clipboard. It does not resize partitions. |
-| 0 | Exit | Exits the menu. After a tool finishes, enter 0 to return home. |
+| 1 | Hardware Test Bench | Monitor, keyboard, touchscreen and left/right headphone tests. Optional Windows setup preferences. |
+| 2 | Laptop Hardware Report | Read-only CPU, RAM, GPU, BIOS, storage, battery and network inventory. |
+| 3 | Battery Health Checker | Native Windows Battery Class Driver query for capacity, cycle count when exposed, chemistry, status and voltage. |
+| 4 | C: Shrink Calculator | Calculates the MB shrink amount and copies it to the clipboard. Does not modify partitions. |
+| 0 | Exit | Exit the toolkit. Enter 0 after a tool to return home. |
 
-## Run it
+## Quick start
 
 PowerShell:
 
@@ -22,30 +22,52 @@ CMD:
 
     powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/alamarrafi-pixel/rafi-tech-toolkit/main/Launch.ps1 | iex"
 
-After publishing, create a shorter is.gd alias with Create-ShortLink.ps1.
+A memorable short address is being prepared: v.gd/rafi7. Use it only after confirming it resolves to this repository's launcher.
 
 ## Requirements
 
 - Windows 10 or Windows 11.
 - Windows PowerShell 5.1 or newer.
-- Internet access for launcher and tool downloads.
-- Microsoft Edge is recommended for Hardware Test Bench; it falls back to the default browser if Edge is unavailable.
+- Internet access when starting the launcher and downloading a selected tool.
+- 64-bit Windows for the native Go battery checker.
+- Microsoft Edge is recommended for Hardware Test Bench; the default browser is used if Edge is unavailable.
 
-No separate installer, Python, Go, .NET SDK, or third-party PowerShell module is required.
+No Go, Python, .NET SDK or third-party PowerShell module is required on computers running the menu.
 
-## Security notes
+## Repository layout
 
-- Review the source scripts before running them. irm URL piped to iex executes downloaded PowerShell code.
-- Every downloaded tool is checked against a SHA-256 value stored in Launch.ps1.
-- Hardware Test Bench asks before applying machine-wide settings and requests Windows administrator approval. It can change time zone/time service and Edge/Windows Update policy settings; skip those actions if you do not want them.
-- Battery checking is implemented with Windows WMI and powercfg. The original supplied BatteryChecker.exe did not include source code, so this script-based version avoids that opaque executable.
-- Laptop Hardware Information uses read-only Windows CIM/WMI queries and writes a text report to the Desktop.
-- C: Shrink Calculator is arithmetic only. It cannot guarantee Windows will permit that amount of shrinkage; check Disk Management and back up important data before changing partitions.
+    Launch.ps1
+    Build.bat
+    Create-ShortLink.ps1
+    source/batterychecker.go
+    tools/Hardware-Test-Bench.ps1
+    tools/Laptop-Hardware-Info.ps1
+    tools/BatteryChecker.exe
+    tools/C-Shrink-Calculator.ps1
+    .github/workflows/build-battery-checker.yml
+
+## Native battery checker
+
+The native Windows utility queries the Windows Battery Class Driver directly. It does not use WMI or powercfg for its main battery-capacity and cycle-count queries. The source is in source/batterychecker.go and uses the Go standard library only. Reports are stored locally in Documents\Rafi Tech Toolkit; they are not uploaded to GitHub. Some values, especially cycle count, depend on what the battery firmware exposes.
+
+GitHub Actions builds the x64 Windows executable when the Go source changes and refreshes the launcher's SHA-256 entry. The public-repository Windows runner build is intended to remain within GitHub's free usage.
+
+## Hardware and partition notes
+
+- Hardware Test Bench asks before applying optional preferences. The system-wide actions request administrator approval. It can show This PC, set the Windows region/time zone to Bangladesh, enable Windows Time synchronization and enable Microsoft's latest-updates preference. It does not disable Edge Sync.
+- Laptop Hardware Report uses read-only Windows CIM/WMI queries. Firmware-reported CPU clocks are not guaranteed base/turbo specifications; Windows cannot reliably detect soldered RAM or guarantee upgrade slots on every model.
+- C: Shrink Calculator performs arithmetic only. Actual shrinkable space may be lower than free space because of unmovable files. Check Disk Management and back up important data before changing partitions.
+
+## Security
+
+- Review remote source before running it. The PowerShell command irm URL | iex executes downloaded code in the current session.
+- The launcher verifies each selected tool against a SHA-256 value stored in Launch.ps1 and retries transient download failures.
+- Reports stay on the local computer. Do not commit private reports, serial dumps, passwords or API keys to this public repository.
 
 ## Updating
 
-When changing a hosted script, run:
+For each changed PowerShell utility, calculate its hash with:
 
     Get-FileHash .\tools\YourScript.ps1 -Algorithm SHA256
 
-Update the matching hash in Launch.ps1 in the same commit.
+Update the corresponding hash in Launch.ps1 in the same commit. Changes to source/batterychecker.go trigger the Windows build workflow.
