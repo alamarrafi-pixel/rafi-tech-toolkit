@@ -77,7 +77,17 @@ jobs:
           go build -trimpath -ldflags='-s -w -buildid=' -o .\tools\BatteryChecker.exe .\source\batterychecker.go
           if (!(Test-Path .\tools\BatteryChecker.exe)) { throw 'BatteryChecker.exe was not created.' }
           $batteryHash = (Get-FileHash .\tools\BatteryChecker.exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          $securityHash = (Get-FileHash .\tools\Security-Exclusion-Cleanup.ps1 -Algorithm SHA256).Hash.ToLowerInvariant()
+          # Git checkouts on Windows may use CRLF while raw.githubusercontent.com serves LF.
+          # Normalize to UTF-8 without BOM and LF before hashing, matching the downloaded bytes.
+          $securityText = [System.IO.File]::ReadAllText('.\tools\Security-Exclusion-Cleanup.ps1')
+          $securityText = $securityText -replace "`r`n?", "`n"
+          $securityBytes = [System.Text.UTF8Encoding]::new($false).GetBytes($securityText)
+          $shaProvider = [System.Security.Cryptography.SHA256]::Create()
+          try {
+            $securityHash = [BitConverter]::ToString($shaProvider.ComputeHash($securityBytes)).Replace('-', '').ToLowerInvariant()
+          } finally {
+            $shaProvider.Dispose()
+          }
           $lines = New-Object 'System.Collections.Generic.List[string]'
           $foundBattery = $false
           $foundSecurity = $false

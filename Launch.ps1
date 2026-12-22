@@ -21,7 +21,7 @@ $null = New-Item -ItemType Directory -Path $CacheRoot -Force
 $ExpectedHashes = @{
     'BatteryChecker.exe' = 'edb935f669d1083be7b95916dad14083cbe278da64af6d7e97f1666805f79a1e'
     'Hardware-Test-Bench.ps1'  = '45c44dd99ed7bf8639954faa52b22edfe10b57fad4814b335d658183d4dfe599'
-    'Security-Exclusion-Cleanup.ps1' = '203eb70edbd637811f7592503fe45f52bfd9f868d124f853cde93c20b1f1ce27'
+    'Security-Exclusion-Cleanup.ps1' = 'c2c956c9d820354f8d65d2856c295739f0e8437bef8e711372c89e375ae79bcd'
     'BenchDiagLauncher-x64.exe' = 'ba9f2ea36d8b5729c3682e416b406e69042bb064e64995449cb75fa09be0b971'
     'BenchDiagLauncher-x86.exe' = '56711604e6040ef4f0977af3f27f59cc4bbc6f690c429a1bedbc106b83f72190'
     'C-Shrink-Helper.exe'        = '0ed519b616ddb0353a731af43e6f63ce541556241584467ab6c40d9e74729873'
@@ -33,7 +33,7 @@ function Write-Header {
     Write-Host ''
     Write-Host '============================================================' -ForegroundColor Cyan
     Write-Host '                    RAFI TECH TOOLKIT' -ForegroundColor White
-    Write-Host '       Version 1.3.0 | Windows 10 / Windows 11' -ForegroundColor DarkGray
+    Write-Host '       Version 1.3.1 | Windows 10 / Windows 11' -ForegroundColor DarkGray
     Write-Host '============================================================' -ForegroundColor Cyan
     Write-Host ''
 }
