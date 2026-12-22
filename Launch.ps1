@@ -7,10 +7,10 @@ $CacheRoot = Join-Path $env:TEMP 'RafiTechToolkit'
 New-Item -ItemType Directory -Path $CacheRoot -Force | Out-Null
 
 $ExpectedHashes = @{
-    'Hardware-Test-Bench.ps1' = 'e5afca4371578862be8ed6eed2002e16887ab93fada59e48f876e3d9b8b40339'
-    'Laptop-Hardware-Info.ps1' = '679f17ea0316eae2a0b7031e8010a590344272cee73c1303ec8210c5bbca62bc'
-    'Battery-Health.ps1' = '630626e8d8ddb546af053884ae0f4106ea04f81231f464cc6122709b432d4425'
-    'C-Shrink-Calculator.ps1' = '7ddd1f456237dca437b774d2eed3cfffef6738d58cf4645b76719af283949e88'
+    'Hardware-Test-Bench.ps1' = 'e6a1d1b80d2ae54061b215edaa198e3cd33aad63b3206e4a5425b9a939cd6de2'
+    'Laptop-Hardware-Info.ps1' = 'a08a6ae9a680f651c7cdabb470927c13a45fd3add2fc8439b6c1fbf44bbf1853'
+    'Battery-Health.ps1' = '4efc0a545956aae4a39a1b7eea32e227ea0b4f59924b1890aa2cb1aa22f6f938'
+    'C-Shrink-Calculator.ps1' = 'b7ede4df89f1a315130eece48753acad4f90366cbbe088d50a6f0955b9cafe15'
 }
 
 function Show-Header {
