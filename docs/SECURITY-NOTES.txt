@@ -1,9 +1,11 @@
-Rafi Tech Toolkit security notes
+RAFI TECH TOOLKIT - SECURITY AND PRIVACY NOTES
 
-- The launcher downloads scripts from this public repository and checks each tool against its SHA-256 hash before execution.
-- Review scripts before first use. Piping a remote PowerShell script into iex executes code from that URL.
-- Hardware Test Bench asks before applying machine-wide changes and triggers a Windows UAC prompt. It can change Windows time-zone/time-service settings and Edge/Windows Update policies.
-- Battery Health Checker uses Windows WMI and powercfg rather than the original third-party executable, whose source code was not available for review.
-- Laptop Hardware Information uses read-only Windows CIM/WMI queries and writes a local text report.
-- C: Shrink Calculator performs arithmetic only; it does not resize partitions. Check Disk Management's available shrink amount and back up important data before changing partitions.
-- Battery capacity information varies by laptop firmware; the HTML battery report is the fallback.
+- The launcher downloads only the selected utility from this public repository and verifies its SHA-256 before execution.
+- The launcher retries transient download failures and refuses to execute a file whose hash does not match.
+- The command irm URL | iex executes downloaded PowerShell code in the current session. Review the public source before running it.
+- Hardware Test Bench applies optional Windows preferences only after the user opts in. Machine-wide operations require Windows UAC approval. Edge Sync is not disabled.
+- Laptop Hardware Information uses read-only CIM/WMI queries and writes a local report.
+- Battery Checker queries the Windows Battery Class Driver. Battery serial numbers may be written to the local report but are not uploaded.
+- C: Shrink Calculator performs arithmetic only. It never changes partitions or volumes.
+- Reports are saved locally. No report data is sent to GitHub.
+- This is a public repository. Never commit passwords, API keys, private reports or other secrets.

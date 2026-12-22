@@ -1,0 +1,75 @@
+name: Build native Battery Checker
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'source/batterychecker.go'
+      - 'Build.bat'
+      - '.github/workflows/build-battery-checker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: battery-checker-build
+  cancel-in-progress: false
+
+jobs:
+  build-windows-amd64:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.5'
+          check-latest: false
+          cache: false
+
+      - name: Vet and build Windows x64 executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:GOOS = 'windows'
+          $env:GOARCH = 'amd64'
+          $env:CGO_ENABLED = '0'
+          go version
+          go vet .\source\batterychecker.go
+          go build -trimpath -ldflags='-s -w -buildid=' -o .\tools\BatteryChecker.exe .\source\batterychecker.go
+          if (!(Test-Path .\tools\BatteryChecker.exe)) { throw 'BatteryChecker.exe was not created.' }
+          $hash = (Get-FileHash .\tools\BatteryChecker.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $lines = New-Object 'System.Collections.Generic.List[string]'
+          $found = $false
+          foreach ($line in [System.IO.File]::ReadAllLines('Launch.ps1')) {
+            if ($line -match "^\s*'BatteryChecker\.exe'\s*=") {
+              $lines.Add("    'BatteryChecker.exe' = '$hash'")
+              $found = $true
+            } else {
+              $lines.Add($line)
+            }
+          }
+          if (!$found) { throw 'BatteryChecker.exe hash entry was not found in Launch.ps1.' }
+          [System.IO.File]::WriteAllLines('Launch.ps1', $lines, [System.Text.UTF8Encoding]::new($false))
+          Write-Host "BatteryChecker.exe SHA-256: $hash"
+
+      - name: Commit binary and matching launcher hash
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .\tools\BatteryChecker.exe .\Launch.ps1
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m 'Build native Windows Battery Checker'
+            if ($LASTEXITCODE -ne 0) { throw 'Git commit failed.' }
+            git push origin HEAD:main
+            if ($LASTEXITCODE -ne 0) { throw 'Could not push the generated binary. Check Actions write permissions.' }
+          } else {
+            Write-Host 'The generated binary and launcher hash are already current.'
+          }

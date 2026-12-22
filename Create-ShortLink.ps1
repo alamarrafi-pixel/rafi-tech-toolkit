@@ -1,17 +1,21 @@
-# Create the permanent short address for this toolkit.
-# Run once after publishing; custom is.gd aliases cannot be edited later.
+# One-time setup helper for the Rafi Tech Toolkit short URL.
+# v.gd custom aliases are permanent; this attempts the chosen five-character alias.
 $target = 'https://raw.githubusercontent.com/alamarrafi-pixel/rafi-tech-toolkit/main/Launch.ps1'
-$slug = (Read-Host 'Preferred short name (5-30 chars; e.g. rafi7; blank = random)').Trim()
-if ($slug -and ($slug.Length -lt 5 -or $slug.Length -gt 30 -or $slug -notmatch '^[A-Za-z0-9_]+$')) {
-    throw 'Custom name must be 5-30 letters, numbers, or underscores.'
+$slug = 'rafi7'
+$query = 'format=simple&url=' + [Uri]::EscapeDataString($target) + '&shorturl=' + $slug
+try {
+    $result = (Invoke-RestMethod -Uri ('https://v.gd/create.php?' + $query) -TimeoutSec 30).ToString().Trim()
 }
-$query = 'format=simple&url=' + [Uri]::EscapeDataString($target)
-if ($slug) { $query += '&shorturl=' + [Uri]::EscapeDataString($slug) }
-$result = (Invoke-RestMethod -Uri ('https://is.gd/create.php?' + $query) -TimeoutSec 30).ToString().Trim()
-if ($result -match '^https://is\.gd/[A-Za-z0-9_]+$') {
+catch {
+    throw ("Could not contact v.gd: {0}" -f $_.Exception.Message)
+}
+if ($result -match '^https://v\.gd/rafi7$') {
     Write-Host ''
-    Write-Host ('Short URL: ' + $result) -ForegroundColor Green
-    Write-Host ('PowerShell: irm ' + $result + ' | iex') -ForegroundColor Cyan
-    Write-Host ('CMD: powershell -NoProfile -ExecutionPolicy Bypass -Command "irm ' + $result + ' | iex"') -ForegroundColor Cyan
-    Write-Host 'Save this URL; the alias cannot be changed later.' -ForegroundColor Yellow
-} else { throw ('is.gd creation failed: ' + $result) }
+    Write-Host ('Short URL created: ' + $result) -ForegroundColor Green
+    Write-Host 'PowerShell: irm v.gd/rafi7 | iex' -ForegroundColor Cyan
+    Write-Host 'CMD: powershell -NoProfile -ExecutionPolicy Bypass -Command "irm v.gd/rafi7 | iex"' -ForegroundColor Cyan
+    Write-Host 'Keep this URL: custom aliases are permanent.' -ForegroundColor Yellow
+}
+else {
+    throw ("v.gd did not create the requested alias. Response: {0}" -f $result)
+}

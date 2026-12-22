@@ -1,70 +1,186 @@
-﻿# Laptop Hardware Information - read-only Windows inventory
-$ErrorActionPreference='SilentlyContinue'
-$rows=New-Object System.Collections.Generic.List[string]
-function Add-Section([string]$name){$rows.Add('');$rows.Add(('='*68));$rows.Add(" "+$name);$rows.Add(('='*68))}
-function Add-Row([string]$label,$value){if($null -eq $value -or [string]::IsNullOrWhiteSpace([string]$value)){$value='Not reported'};$rows.Add(('{0,-27}: {1}' -f $label,$value))}
+# Rafi Tech Toolkit - Laptop Hardware Information
+# Read-only hardware inventory. No firmware or device settings are changed.
+$ErrorActionPreference = 'SilentlyContinue'
+$reportLines = New-Object 'System.Collections.Generic.List[string]'
+[void]$reportLines.Add('RAFI TECH TOOLKIT - LAPTOP HARDWARE REPORT')
+[void]$reportLines.Add('Created and maintained by Alam Ar Rafi')
+[void]$reportLines.Add(('Generated: ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')))
+
+function Add-HardwareSection([string]$Title) {
+    [void]$reportLines.Add('')
+    [void]$reportLines.Add(('=' * 72))
+    [void]$reportLines.Add(('  ' + $Title))
+    [void]$reportLines.Add(('=' * 72))
+}
+function Add-HardwareRow([string]$Label, $Value) {
+    if ($null -eq $Value -or [string]::IsNullOrWhiteSpace([string]$Value)) { $Value = 'Not reported by Windows/firmware' }
+    [void]$reportLines.Add(('{0,-30}: {1}' -f $Label, $Value))
+}
+function Format-GB($Bytes) {
+    if ($null -eq $Bytes -or [double]$Bytes -le 0) { return 'Not reported' }
+    return ('{0:N2} GB' -f ([double]$Bytes / 1GB))
+}
+
 Write-Host ''
-Write-Host '============================================================' -ForegroundColor Cyan
-Write-Host '            LAPTOP HARDWARE INFORMATION' -ForegroundColor White
-Write-Host '                 Alam Ar Rafi' -ForegroundColor DarkGray
-Write-Host '============================================================' -ForegroundColor Cyan
-Write-Host 'Scanning hardware (read-only)...' -ForegroundColor Yellow
-$cs=Get-CimInstance Win32_ComputerSystem|Select-Object -First 1
-$bios=Get-CimInstance Win32_BIOS|Select-Object -First 1
-$board=Get-CimInstance Win32_BaseBoard|Select-Object -First 1
-$os=Get-CimInstance Win32_OperatingSystem|Select-Object -First 1
-$cpu=@(Get-CimInstance Win32_Processor)
-$modules=@(Get-CimInstance Win32_PhysicalMemory)
-$memArray=Get-CimInstance Win32_PhysicalMemoryArray|Select-Object -First 1
-$gpus=@(Get-CimInstance Win32_VideoController)
-$disks=@(Get-CimInstance Win32_DiskDrive)
-$batteries=@(Get-CimInstance Win32_Battery)
-Add-Section 'SYSTEM IDENTITY'
-Add-Row 'Manufacturer' $cs.Manufacturer
-Add-Row 'System model' $cs.Model
-Add-Row 'System serial' $bios.SerialNumber
-Add-Row 'System type' $cs.SystemType
-Add-Row 'Motherboard' ("{0} {1}" -f $board.Manufacturer,$board.Product)
-Add-Row 'Motherboard serial' $board.SerialNumber
-Add-Row 'BIOS version' ($bios.SMBIOSBIOSVersion -join ', ')
-Add-Row 'BIOS release date' $bios.ReleaseDate
-Add-Row 'Windows' ("{0} (build {1})" -f $os.Caption,$os.BuildNumber)
-Add-Row 'Windows architecture' $os.OSArchitecture
-Add-Row 'Last boot' $os.LastBootUpTime
-Add-Section 'PROCESSOR'
-if($cpu.Count -eq 0){Add-Row 'CPU' 'Not detected'}
-foreach($p in $cpu){Add-Row 'CPU model' $p.Name.Trim();Add-Row 'Manufacturer' $p.Manufacturer;Add-Row 'Physical cores' $p.NumberOfCores;Add-Row 'Logical processors' $p.NumberOfLogicalProcessors;Add-Row 'Current clock' ("{0:N0} MHz" -f $p.CurrentClockSpeed);Add-Row 'Reported max clock' ("{0:N0} MHz" -f $p.MaxClockSpeed);Add-Row 'L2 cache' ("{0:N0} KB" -f $p.L2CacheSize);Add-Row 'L3 cache' ("{0:N0} KB" -f $p.L3CacheSize);Add-Row 'Socket' $p.SocketDesignation}
-$physicalTotal=($modules|Measure-Object -Property Capacity -Sum).Sum
-Add-Section 'MEMORY'
-Add-Row 'Installed RAM' ("{0:N2} GB" -f ($physicalTotal/1GB))
-Add-Row 'Memory device count' $modules.Count
-if($memArray){Add-Row 'Memory slots/devices' $memArray.MemoryDevices;if($memArray.MaxCapacityEx -gt 0){Add-Row 'Firmware maximum' ("{0:N2} GB" -f ($memArray.MaxCapacityEx/1MB))}elseif($memArray.MaxCapacity -gt 0){Add-Row 'Firmware maximum' ("{0:N2} GB" -f ($memArray.MaxCapacity/1KB))}}
-$typeNames=@{20='DDR';21='DDR2';24='DDR3';26='DDR4';30='LPDDR4';34='DDR5';35='LPDDR5'}
-$i=0
-foreach($m in $modules){$i++;$type=if($typeNames.ContainsKey([int]$m.SMBIOSMemoryType)){$typeNames[[int]$m.SMBIOSMemoryType]}else{"Unknown (SMBIOS $($m.SMBIOSMemoryType))"};$form=switch([int]$m.FormFactor){8{'DIMM'}12{'SO-DIMM'}default{"Other ($($m.FormFactor))"}};Add-Row "Module $i capacity" ("{0:N2} GB" -f ($m.Capacity/1GB));Add-Row "Module $i type" $type;Add-Row "Module $i form factor" $form;Add-Row "Module $i speed" ("{0} MT/s" -f $m.Speed);Add-Row "Module $i configured speed" ("{0} MT/s" -f $m.ConfiguredClockSpeed);Add-Row "Module $i manufacturer" $m.Manufacturer;Add-Row "Module $i part number" $m.PartNumber}
-Add-Section 'GRAPHICS'
-if($gpus.Count -eq 0){Add-Row 'GPU' 'Not detected'}
-foreach($g in $gpus){Add-Row 'GPU' $g.Name;Add-Row 'Video processor' $g.VideoProcessor;if($g.AdapterRAM){Add-Row 'Reported video memory' ("{0:N2} GB" -f ($g.AdapterRAM/1GB))};Add-Row 'Driver version' $g.DriverVersion;Add-Row 'Current resolution' ("{0} x {1}" -f $g.CurrentHorizontalResolution,$g.CurrentVerticalResolution)}
-Add-Section 'STORAGE'
-if($disks.Count -eq 0){Add-Row 'Storage' 'Not detected'}
-foreach($d in $disks){Add-Row 'Drive model' $d.Model;Add-Row 'Drive interface' $d.InterfaceType;Add-Row 'Drive media type' $d.MediaType;Add-Row 'Drive size' ("{0:N2} GB" -f ($d.Size/1GB));Add-Row 'Drive serial' $d.SerialNumber}
-$logical=@(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3')
-foreach($d in $logical){Add-Row "Volume $($d.DeviceID)" ("{0:N2} GB total / {1:N2} GB free" -f ($d.Size/1GB),($d.FreeSpace/1GB))}
-Add-Section 'BATTERY'
-if($batteries.Count -eq 0){Add-Row 'Battery' 'No battery reported'}
-foreach($b in $batteries){Add-Row 'Battery name' $b.Name;Add-Row 'Estimated charge' ("{0}%" -f $b.EstimatedChargeRemaining);Add-Row 'Battery status code' $b.BatteryStatus;Add-Row 'Design voltage' ("{0} mV" -f $b.DesignVoltage)}
-Add-Section 'NETWORK'
-$adapters=@(Get-CimInstance Win32_NetworkAdapter|Where-Object{$_.NetEnabled -eq $true})
-if($adapters.Count -eq 0){Add-Row 'Connected adapter' 'None detected'}
-foreach($a in $adapters){Add-Row 'Connected adapter' $a.Name;Add-Row 'MAC address' $a.MACAddress}
-$wifi=$adapters|Where-Object{$_.Name -match 'Wi-Fi|Wireless|802\.11'}|Select-Object -First 1
-Add-Row 'Wi-Fi state' $(if($wifi){'Connected'}else{'Not connected / not detected'})
-$report=Join-Path ([Environment]::GetFolderPath('Desktop')) 'Laptop-Hardware-Report.txt'
-$rows|Set-Content -LiteralPath $report -Encoding UTF8
+Write-Host '  ============================================================' -ForegroundColor DarkCyan
+Write-Host '              LAPTOP HARDWARE INFORMATION' -ForegroundColor Cyan
+Write-Host '                   Read-only system scan' -ForegroundColor Gray
+Write-Host '  ============================================================' -ForegroundColor DarkCyan
 Write-Host ''
-Write-Host 'Hardware scan complete.' -ForegroundColor Green
-Write-Host "Report saved to: $report" -ForegroundColor Cyan
+Write-Host '  Scanning hardware. This can take a few seconds...' -ForegroundColor Yellow
+
+$computer = Get-CimInstance -ClassName Win32_ComputerSystem | Select-Object -First 1
+$bios = Get-CimInstance -ClassName Win32_BIOS | Select-Object -First 1
+$board = Get-CimInstance -ClassName Win32_BaseBoard | Select-Object -First 1
+$os = Get-CimInstance -ClassName Win32_OperatingSystem | Select-Object -First 1
+$processors = @(Get-CimInstance -ClassName Win32_Processor)
+$memoryModules = @(Get-CimInstance -ClassName Win32_PhysicalMemory)
+$memoryArray = Get-CimInstance -ClassName Win32_PhysicalMemoryArray | Select-Object -First 1
+$videoControllers = @(Get-CimInstance -ClassName Win32_VideoController)
+$diskDrives = @(Get-CimInstance -ClassName Win32_DiskDrive)
+$batteryDevices = @(Get-CimInstance -ClassName Win32_Battery)
+$physicalDisks = @()
+if (Get-Command Get-PhysicalDisk -ErrorAction SilentlyContinue) { $physicalDisks = @(Get-PhysicalDisk) }
+
+Add-HardwareSection 'SYSTEM IDENTITY'
+Add-HardwareRow 'Manufacturer' $computer.Manufacturer
+Add-HardwareRow 'System model' $computer.Model
+Add-HardwareRow 'System serial number' $bios.SerialNumber
+Add-HardwareRow 'System type' $computer.SystemType
+Add-HardwareRow 'Motherboard' (('{0} {1}' -f $board.Manufacturer, $board.Product).Trim())
+Add-HardwareRow 'Motherboard serial' $board.SerialNumber
+Add-HardwareRow 'BIOS version' ($bios.SMBIOSBIOSVersion -join ', ')
+Add-HardwareRow 'BIOS release date' $bios.ReleaseDate
+Add-HardwareRow 'Windows edition' $os.Caption
+Add-HardwareRow 'Windows version/build' (('{0} / {1}' -f $os.Version, $os.BuildNumber).Trim())
+Add-HardwareRow 'Windows architecture' $os.OSArchitecture
+Add-HardwareRow 'Last boot time' $os.LastBootUpTime
+Add-HardwareRow 'System RAM visible to Windows' (Format-GB $computer.TotalPhysicalMemory)
+
+Add-HardwareSection 'PROCESSOR'
+if ($processors.Count -eq 0) { Add-HardwareRow 'Processor' 'Not detected' }
+foreach ($processor in $processors) {
+    Add-HardwareRow 'Processor model' $processor.Name.Trim()
+    Add-HardwareRow 'Manufacturer' $processor.Manufacturer
+    Add-HardwareRow 'Physical cores' $processor.NumberOfCores
+    Add-HardwareRow 'Logical processors' $processor.NumberOfLogicalProcessors
+    Add-HardwareRow 'Current clock' (('{0:N0} MHz' -f $processor.CurrentClockSpeed))
+    Add-HardwareRow 'Firmware-reported max clock' (('{0:N0} MHz' -f $processor.MaxClockSpeed))
+    Add-HardwareRow 'L2 cache' (('{0:N0} KB' -f $processor.L2CacheSize))
+    Add-HardwareRow 'L3 cache' (('{0:N0} KB' -f $processor.L3CacheSize))
+    Add-HardwareRow 'Socket' $processor.SocketDesignation
+}
+Add-HardwareRow 'Clock note' 'Windows CIM values are firmware-reported; they are not guaranteed CPU base/turbo specifications.'
+
+Add-HardwareSection 'MEMORY'
+$totalModuleBytes = 0.0
+foreach ($module in $memoryModules) { if ($module.Capacity) { $totalModuleBytes += [double]$module.Capacity } }
+Add-HardwareRow 'Installed module capacity' (Format-GB $totalModuleBytes)
+Add-HardwareRow 'Detected memory devices' $memoryModules.Count
+if ($memoryArray) {
+    Add-HardwareRow 'Firmware memory-device slots' $memoryArray.MemoryDevices
+    if ($memoryArray.MaxCapacityEx -gt 0) { Add-HardwareRow 'Firmware maximum memory' (Format-GB ([double]$memoryArray.MaxCapacityEx * 1KB)) }
+    elseif ($memoryArray.MaxCapacity -gt 0) { Add-HardwareRow 'Firmware maximum memory' (Format-GB ([double]$memoryArray.MaxCapacity * 1KB)) }
+}
+$typeNames = @{
+    20='DDR'; 21='DDR2'; 24='DDR3'; 26='DDR4'; 27='LPDDR'; 28='LPDDR2'; 29='LPDDR3';
+    30='LPDDR4'; 32='HBM'; 33='HBM2'; 34='DDR5'; 35='LPDDR5'; 36='LPDDR5X'; 37='HBM3'
+}
+$index = 0
+foreach ($module in $memoryModules) {
+    $index++
+    $memoryType = if ($typeNames.ContainsKey([int]$module.SMBIOSMemoryType)) { $typeNames[[int]$module.SMBIOSMemoryType] } else { "Unknown (SMBIOS $($module.SMBIOSMemoryType))" }
+    $formFactor = switch ([int]$module.FormFactor) { 8 { 'DIMM' } 12 { 'SO-DIMM' } default { "Other ($($module.FormFactor))" } }
+    Add-HardwareRow "Module $index capacity" (Format-GB $module.Capacity)
+    Add-HardwareRow "Module $index memory type" $memoryType
+    Add-HardwareRow "Module $index form factor" $formFactor
+    Add-HardwareRow "Module $index rated speed" (('{0} MT/s' -f $module.Speed))
+    Add-HardwareRow "Module $index configured speed" (('{0} MT/s' -f $module.ConfiguredClockSpeed))
+    Add-HardwareRow "Module $index manufacturer" $module.Manufacturer
+    Add-HardwareRow "Module $index part number" $module.PartNumber
+    Add-HardwareRow "Module $index slot label" $module.DeviceLocator
+}
+Add-HardwareRow 'Upgradeability note' 'Windows firmware does not reliably identify soldered RAM or guarantee free upgrade slots. Confirm with the service manual.'
+
+Add-HardwareSection 'GRAPHICS AND DISPLAY'
+if ($videoControllers.Count -eq 0) { Add-HardwareRow 'Graphics adapter' 'Not detected' }
+foreach ($gpu in $videoControllers) {
+    Add-HardwareRow 'Graphics adapter' $gpu.Name
+    Add-HardwareRow 'Video processor' $gpu.VideoProcessor
+    if ($gpu.AdapterRAM) { Add-HardwareRow 'Reported VRAM' (Format-GB $gpu.AdapterRAM) }
+    Add-HardwareRow 'Driver version' $gpu.DriverVersion
+    Add-HardwareRow 'Current resolution' (('{0} x {1}' -f $gpu.CurrentHorizontalResolution, $gpu.CurrentVerticalResolution))
+    Add-HardwareRow 'Refresh rate' (('{0} Hz' -f $gpu.CurrentRefreshRate))
+}
+Add-HardwareRow 'VRAM note' 'The Win32_VideoController AdapterRAM field can be limited or inaccurate on modern GPUs.'
+
+Add-HardwareSection 'STORAGE'
+if ($physicalDisks.Count -gt 0) {
+    foreach ($disk in $physicalDisks) {
+        Add-HardwareRow 'Physical disk' $disk.FriendlyName
+        Add-HardwareRow 'Media type' $disk.MediaType
+        Add-HardwareRow 'Bus type' $disk.BusType
+        Add-HardwareRow 'Health status' $disk.HealthStatus
+        Add-HardwareRow 'Operational status' ($disk.OperationalStatus -join ', ')
+        Add-HardwareRow 'Physical disk size' (Format-GB $disk.Size)
+    }
+}
+else {
+    if ($diskDrives.Count -eq 0) { Add-HardwareRow 'Disk drive' 'Not detected' }
+    foreach ($disk in $diskDrives) {
+        Add-HardwareRow 'Disk model' $disk.Model
+        Add-HardwareRow 'Interface' $disk.InterfaceType
+        Add-HardwareRow 'Media description' $disk.MediaType
+        Add-HardwareRow 'Disk size' (Format-GB $disk.Size)
+        Add-HardwareRow 'Disk serial' $disk.SerialNumber
+    }
+}
+$volumes = @(Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType=3')
+foreach ($volume in $volumes) {
+    Add-HardwareRow "Volume $($volume.DeviceID)" (('{0:N2} GB total / {1:N2} GB free' -f ($volume.Size / 1GB), ($volume.FreeSpace / 1GB)))
+}
+
+Add-HardwareSection 'BATTERY'
+if ($batteryDevices.Count -eq 0) { Add-HardwareRow 'Battery' 'No battery reported by Win32_Battery' }
+foreach ($battery in $batteryDevices) {
+    Add-HardwareRow 'Battery name' $battery.Name
+    Add-HardwareRow 'Estimated charge' (('{0}%' -f $battery.EstimatedChargeRemaining))
+    Add-HardwareRow 'Battery status code' $battery.BatteryStatus
+    Add-HardwareRow 'Design voltage' (('{0} mV' -f $battery.DesignVoltage))
+}
+Add-HardwareRow 'Detailed battery health' 'Use menu option 3 (native Battery Class Driver checker).'
+
+Add-HardwareSection 'NETWORK'
+$enabledAdapters = @(Get-CimInstance -ClassName Win32_NetworkAdapter | Where-Object { $_.NetEnabled -eq $true })
+if ($enabledAdapters.Count -eq 0) { Add-HardwareRow 'Enabled network adapter' 'None detected' }
+foreach ($adapter in $enabledAdapters) {
+    Add-HardwareRow 'Enabled adapter' $adapter.Name
+    Add-HardwareRow 'MAC address' $adapter.MACAddress
+    Add-HardwareRow 'Connection ID' $adapter.NetConnectionID
+}
+
+$desktop = [Environment]::GetFolderPath('Desktop')
+if ([string]::IsNullOrWhiteSpace($desktop) -or !(Test-Path -LiteralPath $desktop)) {
+    $desktop = [Environment]::GetFolderPath('MyDocuments')
+}
+$reportFolder = Join-Path $desktop 'Rafi Tech Toolkit Reports'
+try {
+    New-Item -ItemType Directory -Path $reportFolder -Force -ErrorAction Stop | Out-Null
+    $timestamp = Get-Date -Format 'yyyyMMdd_HHmmss'
+    $reportPath = Join-Path $reportFolder ("Laptop-Hardware-Report_{0}.txt" -f $timestamp)
+    $reportLines | Set-Content -LiteralPath $reportPath -Encoding UTF8 -ErrorAction Stop
+}
+catch {
+    Write-Host ("  ERROR: Could not save the report: {0}" -f $_.Exception.Message) -ForegroundColor Red
+    return
+}
+
 Write-Host ''
-$rows|ForEach-Object{Write-Host $_}
-$open=(Read-Host 'Open the saved report in Notepad? (Y/N)').Trim()
-if($open -match '^(?i)y(es)?$'){Start-Process notepad.exe -ArgumentList @('"' + $report + '"')}
+Write-Host '  [OK] Hardware scan complete.' -ForegroundColor Green
+Write-Host ("  Report: {0}" -f $reportPath) -ForegroundColor Cyan
+Write-Host '  Note: Some values depend on laptop firmware and Windows driver support.' -ForegroundColor Gray
+Write-Host ''
+$showReport = (Read-Host '  Open the full report in Notepad? (Y/N)').Trim()
+if ($showReport -match '^(?i)y(es)?$') {
+    Start-Process -FilePath 'notepad.exe' -ArgumentList @('"' + $reportPath + '"')
+}

@@ -1,32 +1,86 @@
-﻿# C: Shrink Calculator - arithmetic only; does not change partitions
-$ErrorActionPreference='Stop'
-$drive=[System.IO.DriveInfo]::new('C:\')
-$totalBytes=[int64]$drive.TotalSize
-$usedBytes=$totalBytes-[int64]$drive.AvailableFreeSpace
-$totalMB=[int64][Math]::Floor($totalBytes/1MB)
+# Rafi Tech Toolkit - C: Shrink Calculator
+# Calculation only. This script never changes partitions or volumes.
+$ErrorActionPreference = 'Stop'
+
+try {
+    $drive = [System.IO.DriveInfo]::new('C:\')
+    if (!$drive.IsReady) { throw 'The C: drive is not ready.' }
+}
+catch {
+    Write-Host ("  ERROR: {0}" -f $_.Exception.Message) -ForegroundColor Red
+    return
+}
+
+$totalBytes = [int64]$drive.TotalSize
+$freeBytes = [int64]$drive.AvailableFreeSpace
+$usedBytes = $totalBytes - $freeBytes
+$totalMB = [int64][Math]::Floor($totalBytes / 1MB)
+$freeMB = [int64][Math]::Floor($freeBytes / 1MB)
+$usedGB = [double]$usedBytes / 1GB
+
 Write-Host ''
-Write-Host '============================================================' -ForegroundColor Cyan
-Write-Host '                  C: SHRINK CALCULATOR' -ForegroundColor White
-Write-Host '============================================================' -ForegroundColor Cyan
-Write-Host ("Drive total size : {0:N0} MB ({1:N2} GB)" -f $totalMB,($totalMB/1024))
-Write-Host ("Currently used   : {0:N2} GB" -f ($usedBytes/1GB))
-Write-Host 'Enter the size you want to KEEP on C: (in GB). Example: 120 or 120.5'
-while($true){
- Write-Host ''
- $inputGB=(Read-Host 'GB to KEEP on C: (Q to quit)').Trim()
- if($inputGB -match '^(?i)(q|quit|exit)$'){break}
- $value=0.0;$styles=[Globalization.NumberStyles]::AllowDecimalPoint;$culture=[Globalization.CultureInfo]::InvariantCulture
- if(![double]::TryParse($inputGB,$styles,$culture,[ref]$value)-or[double]::IsNaN($value)-or[double]::IsInfinity($value)-or$value -le 0){Write-Host 'Enter a positive number of GB, using a dot for decimals.' -ForegroundColor Red;continue}
- $targetMB=[int64][Math]::Round(($value*1024),[MidpointRounding]::AwayFromZero)
- if($targetMB -le 0 -or $targetMB -ge $totalMB){Write-Host ("Keep size must be greater than 0 and smaller than {0:N0} MB." -f $totalMB) -ForegroundColor Red;continue}
- $shrinkMB=$totalMB-$targetMB
- Write-Host ''
- Write-Host '---------------------- CALCULATION -------------------------' -ForegroundColor Cyan
- Write-Host ("C: total size : {0:N0} MB" -f $totalMB)
- Write-Host ("Keep on C:    : {0:N0} MB ({1:N2} GB)" -f $targetMB,($targetMB/1024))
- Write-Host ("SHRINK BY     : {0:N0} MB" -f $shrinkMB) -ForegroundColor Green
- if(($targetMB*1MB)-lt$usedBytes){Write-Host ("WARNING: Current used space is {0:N2} GB, more than the requested keep size." -f ($usedBytes/1GB)) -ForegroundColor Red}
- try{Set-Clipboard -Value ([string]$shrinkMB) -ErrorAction Stop;Write-Host 'Copied shrink amount to clipboard.' -ForegroundColor Green}
- catch{try{[string]$shrinkMB|clip.exe;Write-Host 'Copied shrink amount to clipboard.' -ForegroundColor Green}catch{Write-Host 'Clipboard copy failed; select the SHRINK BY number above.' -ForegroundColor Yellow}}
- Write-Host 'Windows may allow less shrinkage because of unmovable files. Check Disk Management.' -ForegroundColor DarkGray
+Write-Host '  ============================================================' -ForegroundColor DarkCyan
+Write-Host '                    C: SHRINK CALCULATOR' -ForegroundColor Cyan
+Write-Host '  ============================================================' -ForegroundColor DarkCyan
+Write-Host ''
+Write-Host ("  C: total capacity       : {0:N0} MB ({1:N2} GB)" -f $totalMB, ($totalMB / 1024))
+Write-Host ("  Currently used         : {0:N2} GB" -f $usedGB)
+Write-Host ("  Free space             : {0:N0} MB ({1:N2} GB)" -f $freeMB, ($freeMB / 1024))
+Write-Host ''
+Write-Host '  Enter the size you want to KEEP on C: (in GB).' -ForegroundColor White
+Write-Host '  Example: 120 or 120.5. Use Q to return to the toolkit.' -ForegroundColor Gray
+
+while ($true) {
+    Write-Host ''
+    $rawValue = (Read-Host '  GB to keep on C:').Trim()
+    if ($rawValue -match '^(?i)(q|quit|exit)$') { break }
+
+    $keepGB = 0.0
+    $valid = [double]::TryParse($rawValue, [Globalization.NumberStyles]::Number, [Globalization.CultureInfo]::CurrentCulture, [ref]$keepGB)
+    if (!$valid) {
+        $valid = [double]::TryParse($rawValue, [Globalization.NumberStyles]::Number, [Globalization.CultureInfo]::InvariantCulture, [ref]$keepGB)
+    }
+    if (!$valid -or [double]::IsNaN($keepGB) -or [double]::IsInfinity($keepGB) -or $keepGB -le 0) {
+        Write-Host '  Enter a positive size in GB, or Q to return.' -ForegroundColor Red
+        continue
+    }
+
+    $keepMB = [int64][Math]::Round(($keepGB * 1024), [MidpointRounding]::AwayFromZero)
+    if ($keepMB -le 0 -or $keepMB -ge $totalMB) {
+        Write-Host ("  Keep size must be between 0 and {0:N0} MB." -f $totalMB) -ForegroundColor Red
+        continue
+    }
+
+    $shrinkMB = $totalMB - $keepMB
+    Write-Host ''
+    Write-Host '  ---------------------- RESULT -----------------------------' -ForegroundColor Cyan
+    Write-Host ("  Current C: size       : {0:N0} MB" -f $totalMB)
+    Write-Host ("  Desired C: size       : {0:N0} MB ({1:N2} GB)" -f $keepMB, ($keepMB / 1024))
+    Write-Host ("  SHRINK AMOUNT         : {0:N0} MB" -f $shrinkMB) -ForegroundColor Green
+    Write-Host ("  Approx. free-space cap: {0:N0} MB" -f $freeMB) -ForegroundColor Gray
+
+    if ($shrinkMB -gt $freeMB) {
+        Write-Host '  WARNING: The requested shrink amount is larger than current free space.' -ForegroundColor Red
+    }
+    else {
+        Write-Host '  The requested amount fits within current free space.' -ForegroundColor Green
+    }
+    Write-Host '  Windows may still allow less because of unmovable system files.' -ForegroundColor Yellow
+
+    $copied = $false
+    try {
+        Set-Clipboard -Value ([string]$shrinkMB) -ErrorAction Stop
+        $copied = $true
+    }
+    catch {
+        try {
+            [string]$shrinkMB | & "$env:WINDIR\System32\clip.exe"
+            $copied = $true
+        }
+        catch { $copied = $false }
+    }
+
+    if ($copied) { Write-Host '  [OK] Shrink amount copied to clipboard.' -ForegroundColor Green }
+    else { Write-Host '  [WARN] Clipboard unavailable; copy the SHRINK AMOUNT above.' -ForegroundColor Yellow }
+    Write-Host '  This calculator does NOT resize your partition.' -ForegroundColor DarkGray
 }
