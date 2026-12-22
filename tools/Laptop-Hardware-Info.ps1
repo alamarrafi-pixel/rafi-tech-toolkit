@@ -80,7 +80,7 @@ Add-HardwareRow 'Detected memory devices' $memoryModules.Count
 if ($memoryArray) {
     Add-HardwareRow 'Firmware memory-device slots' $memoryArray.MemoryDevices
     if ($memoryArray.MaxCapacityEx -gt 0) { Add-HardwareRow 'Firmware maximum memory' (Format-GB ([double]$memoryArray.MaxCapacityEx * 1KB)) }
-    elseif ($memoryArray.MaxCapacity -gt 0) { Add-HardwareRow 'Firmware maximum memory' (Format-GB ([double]$memoryArray.MaxCapacity * 1KB)) }
+    elseif ($memoryArray.MaxCapacity -gt 0) { Add-HardwareRow 'Firmware maximum memory' (Format-GB ([double]$memoryArray.MaxCapacity)) }
 }
 $typeNames = @{
     20='DDR'; 21='DDR2'; 24='DDR3'; 26='DDR4'; 27='LPDDR'; 28='LPDDR2'; 29='LPDDR3';
