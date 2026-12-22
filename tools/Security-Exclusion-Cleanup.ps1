@@ -276,7 +276,7 @@ else {
 
         if ($domainJoined) {
             Write-Host '  [WARN] This PC is domain-joined. Policy registry exclusions were left unchanged.' -ForegroundColor Yellow
-            Write-Host '  Remove them from the organization's Group Policy or device-management source instead.' -ForegroundColor Gray
+            Write-Host "  Remove them from the organization's Group Policy or device-management source instead." -ForegroundColor Gray
         }
         else {
             Write-Host ''
