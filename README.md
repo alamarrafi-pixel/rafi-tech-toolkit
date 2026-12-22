@@ -32,7 +32,7 @@ The helper tries the five-character alias `rafi7` first, then checks `rftk7`, `r
 
 After creation, your everyday command is:
 
-    irm v.gd/YOUR-PRINTED-ALIAS | iex
+    irm https://v.gd/YOUR-PRINTED-ALIAS | iex
 
 ## Requirements
 
