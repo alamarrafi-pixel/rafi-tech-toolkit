@@ -19,7 +19,7 @@ $null = New-Item -ItemType Directory -Path $CacheRoot -Force
 # SHA-256 checks protect downloaded utilities against incomplete/corrupted files.
 # When replacing a binary, update its hash here as well.
 $ExpectedHashes = @{
-    'BatteryChecker.exe'       = 'edb935f669d1083be7b95916dad14083cbe278da64af6d7e97f1666805f79a1e'
+    'BatteryChecker.exe' = 'edb935f669d1083be7b95916dad14083cbe278da64af6d7e97f1666805f79a1e'
     'Hardware-Test-Bench.ps1'  = '45c44dd99ed7bf8639954faa52b22edfe10b57fad4814b335d658183d4dfe599'
     'BenchDiagLauncher-x64.exe' = 'ba9f2ea36d8b5729c3682e416b406e69042bb064e64995449cb75fa09be0b971'
     'BenchDiagLauncher-x86.exe' = '56711604e6040ef4f0977af3f27f59cc4bbc6f690c429a1bedbc106b83f72190'
