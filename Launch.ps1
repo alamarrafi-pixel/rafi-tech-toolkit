@@ -1,194 +1,237 @@
-# Rafi Tech Toolkit | Remote Windows launcher
-# Copyright (C) 2026 Alam Ar Rafi
-# Requires Windows PowerShell 5.1 or newer.
+# ================================================================
+# RAFI TECH TOOLKIT - Remote PowerShell Launcher
+# Windows 10 / Windows 11 | PowerShell 5.1+
+# The launcher downloads only the selected utility from this repo.
+# ================================================================
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$ToolkitVersion = '1.2.0'
-$RepoRawBase = 'https://raw.githubusercontent.com/alamarrafi-pixel/rafi-tech-toolkit/main'
 
-if ([string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) {
-    $CacheRoot = Join-Path $env:TEMP 'RafiTechToolkit\Cache'
-} else {
-    $CacheRoot = Join-Path $env:LOCALAPPDATA 'RafiTechToolkit\Cache'
-}
-$ReportsRoot = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Rafi Tech Toolkit'
-New-Item -ItemType Directory -Path $CacheRoot -Force | Out-Null
-New-Item -ItemType Directory -Path $ReportsRoot -Force | Out-Null
+# Repository owner is preconfigured for the connected GitHub account.
+$RepoOwner  = 'alamarrafi-pixel'
+$RepoName   = 'rafi-tech-toolkit'
+$RepoBranch = 'main'
+$RepoRawBase = "https://raw.githubusercontent.com/$RepoOwner/$RepoName/$RepoBranch"
 
-# SHA-256 values are refreshed by the repository build workflow when the Go tool is rebuilt.
+$CacheRoot = Join-Path $env:TEMP 'RafiTechToolkit'
+$null = New-Item -ItemType Directory -Path $CacheRoot -Force
+
+# SHA-256 checks protect downloaded utilities against incomplete/corrupted files.
+# When replacing a binary, update its hash here as well.
 $ExpectedHashes = @{
-    'Hardware-Test-Bench.ps1'   = '45c44dd99ed7bf8639954faa52b22edfe10b57fad4814b335d658183d4dfe599'
-    'Laptop-Hardware-Info.ps1'  = 'ebc76f2230809566258662e2c80c5cc728ce9c96eb54e04b4e9951980cc03eb0'
-    'BatteryChecker.exe'        = 'edb935f669d1083be7b95916dad14083cbe278da64af6d7e97f1666805f79a1e'
-    'C-Shrink-Calculator.ps1'   = 'c027948540724765a298288125c8c4d983bf347255559953ea225cb4e2de26b9'
+    'BatteryChecker.exe'       = 'edb935f669d1083be7b95916dad14083cbe278da64af6d7e97f1666805f79a1e'
+    'Hardware-Test-Bench.ps1'  = '45c44dd99ed7bf8639954faa52b22edfe10b57fad4814b335d658183d4dfe599'
+    'BenchDiagLauncher-x64.exe' = 'ba9f2ea36d8b5729c3682e416b406e69042bb064e64995449cb75fa09be0b971'
+    'BenchDiagLauncher-x86.exe' = '56711604e6040ef4f0977af3f27f59cc4bbc6f690c429a1bedbc106b83f72190'
+    'C-Shrink-Helper.exe'        = '0ed519b616ddb0353a731af43e6f63ce541556241584467ab6c40d9e74729873'
+    'LaptopInfo.cs'              = '588fca5aa45e7581cb9b8eb6989e80371fc421b0a4bde268176ca98f146d67db'
 }
 
-function Show-ToolkitHeader {
+function Write-Header {
     Clear-Host
     Write-Host ''
-    Write-Host '  ============================================================' -ForegroundColor DarkCyan
-    Write-Host '       R A F I   T E C H   T O O L K I T' -ForegroundColor Cyan
-    Write-Host '  ============================================================' -ForegroundColor DarkCyan
-    Write-Host '       Windows 10 / 11     |     Version 1.2.0' -ForegroundColor Gray
-    Write-Host '       Remote tools, verified before execution' -ForegroundColor DarkGray
+    Write-Host '============================================================' -ForegroundColor Cyan
+    Write-Host '                    RAFI TECH TOOLKIT' -ForegroundColor White
+    Write-Host '       Version 1.2.1 | Windows 10 / Windows 11' -ForegroundColor DarkGray
+    Write-Host '============================================================' -ForegroundColor Cyan
     Write-Host ''
 }
 
-function Get-VerifiedToolkitFile {
+function Get-ToolkitAsset {
     param(
-        [Parameter(Mandatory = $true)][string]$FileName,
-        [Parameter(Mandatory = $true)][string]$MinimumRelativePath
+        [Parameter(Mandatory = $true)][string]$RelativePath,
+        [Parameter(Mandatory = $true)][string]$LocalName,
+        [Parameter(Mandatory = $true)][string]$ExpectedHash
     )
 
-    $expected = $ExpectedHashes[$FileName]
-    if ([string]::IsNullOrWhiteSpace($expected) -or $expected -notmatch '^[0-9a-fA-F]{64}$') {
-        throw "The SHA-256 value for $FileName is missing or invalid."
+    $downloadPath = Join-Path $CacheRoot ($LocalName + '.download')
+    $localPath = Join-Path $CacheRoot $LocalName
+    $assetUrl = "$RepoRawBase/$RelativePath"
+
+    if (Test-Path -LiteralPath $downloadPath) {
+        Remove-Item -LiteralPath $downloadPath -Force
     }
 
-    $downloadPath = Join-Path $CacheRoot ($FileName + '.download')
-    $finalPath = Join-Path $CacheRoot $FileName
-    $uri = "$RepoRawBase/$MinimumRelativePath?v=$ToolkitVersion"
-    $lastError = $null
+    Write-Host "Downloading $LocalName from GitHub..." -ForegroundColor Yellow
 
-    for ($attempt = 1; $attempt -le 3; $attempt++) {
-        try {
-            if (Test-Path -LiteralPath $downloadPath) {
-                Remove-Item -LiteralPath $downloadPath -Force -ErrorAction SilentlyContinue
-            }
-            try {
-                [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-            } catch { }
+    # Explicitly enable TLS 1.2 for Windows PowerShell 5.1 systems.
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    } catch { }
 
-            Write-Host ("  Downloading {0} (attempt {1}/3)..." -f $FileName, $attempt) -ForegroundColor Gray
-            Invoke-WebRequest -Uri $uri -OutFile $downloadPath -UseBasicParsing -TimeoutSec 90
-
-            if (!(Test-Path -LiteralPath $downloadPath)) {
-                throw 'The download did not create a file.'
-            }
-            if ((Get-Item -LiteralPath $downloadPath).Length -lt 100) {
-                throw 'The downloaded file is unexpectedly small.'
-            }
-
-            $actual = (Get-FileHash -LiteralPath $downloadPath -Algorithm SHA256).Hash
-            if ($actual -ine $expected) {
-                throw 'SHA-256 verification failed. The file was not executed.'
-            }
-
-            Move-Item -LiteralPath $downloadPath -Destination $finalPath -Force
-            Write-Host '  SHA-256 verified.' -ForegroundColor Green
-            return $finalPath
-        }
-        catch {
-            $lastError = $_.Exception.Message
-            Remove-Item -LiteralPath $downloadPath -Force -ErrorAction SilentlyContinue
-            if ($attempt -lt 3) { Start-Sleep -Seconds ([Math]::Min(2 * $attempt, 5)) }
-        }
+    try {
+        Invoke-WebRequest -Uri $assetUrl -OutFile $downloadPath -UseBasicParsing -TimeoutSec 180
+    }
+    catch {
+        throw ("Download failed for {0} from {1}: {2}" -f $LocalName, $assetUrl, $_.Exception.Message)
     }
 
-    throw "Could not download or verify $FileName. $lastError"
+    if (!(Test-Path -LiteralPath $downloadPath)) {
+        throw 'The download did not produce a file.'
+    }
+
+    $downloadInfo = Get-Item -LiteralPath $downloadPath
+    if ($downloadInfo.Length -lt 1024) {
+        throw 'The downloaded file is unexpectedly small. Check the GitHub repository path and branch.'
+    }
+
+    $actualHash = (Get-FileHash -LiteralPath $downloadPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($actualHash -ne $ExpectedHash.ToLowerInvariant()) {
+        throw 'SHA-256 verification failed. The file does not match the version bundled with this launcher.'
+    }
+
+    Move-Item -LiteralPath $downloadPath -Destination $localPath -Force
+    return $localPath
 }
 
 function Wait-ForHome {
     Write-Host ''
-    Write-Host '  [0] Back to the home screen' -ForegroundColor Green
+    Write-Host '0. Back to home screen' -ForegroundColor Green
     do {
-        $answer = (Read-Host '  Enter 0 to return').Trim()
-    } while ($answer -ne '0')
+        $answer = (Read-Host 'Enter 0 to return to the main menu').Trim()
+    } until ($answer -eq '0')
 }
 
-function Invoke-HostedScript {
-    param([string]$FileName, [string]$Label)
+function Start-ToolkitTool {
+    param(
+        [Parameter(Mandatory = $true)][string]$FileName,
+        [Parameter(Mandatory = $true)][string]$Label
+    )
+
     Write-Host ''
-    Write-Host ("  >>> {0}" -f $Label) -ForegroundColor Cyan
+    Write-Host "Starting: $Label" -ForegroundColor Cyan
+
     try {
-        $file = Get-VerifiedToolkitFile -FileName $FileName -MinimumRelativePath "tools/$FileName"
+        $hash = $ExpectedHashes[$FileName]
+        if ([string]::IsNullOrWhiteSpace($hash)) {
+            throw "No SHA-256 value is configured for $FileName."
+        }
+
+        $toolPath = Get-ToolkitAsset -RelativePath "tools/$FileName" -LocalName $FileName -ExpectedHash $hash
+        Write-Host 'Download verified. Launching utility...' -ForegroundColor Green
         Write-Host ''
-        & $file
+        & $toolPath
     }
     catch {
         Write-Host ''
-        Write-Host ("  ERROR: {0}" -f $_.Exception.Message) -ForegroundColor Red
+        Write-Host "Unable to start $Label" -ForegroundColor Red
+        Write-Host $_.Exception.Message -ForegroundColor Red
     }
-    finally {
-        $ErrorActionPreference = 'Stop'
-        Wait-ForHome
-    }
+
+    Wait-ForHome
 }
 
-function Invoke-BatteryChecker {
+function Start-LaptopInfo {
     Write-Host ''
-    Write-Host '  >>> Native Battery Health Checker' -ForegroundColor Cyan
-    if (![Environment]::Is64BitOperatingSystem) {
-        Write-Host '  This build requires 64-bit Windows.' -ForegroundColor Yellow
-        Wait-ForHome
-        return
-    }
+    Write-Host 'Starting: Laptop Hardware Information' -ForegroundColor Cyan
+
     try {
-        $file = Get-VerifiedToolkitFile -FileName 'BatteryChecker.exe' -MinimumRelativePath 'tools/BatteryChecker.exe'
-        Write-Host ''
-        & $file -no-pause -report-dir $ReportsRoot
-        if ($LASTEXITCODE -ne 0) {
-            Write-Host ("  Battery checker exit code: {0}" -f $LASTEXITCODE) -ForegroundColor Yellow
+        $sourceHash = $ExpectedHashes['LaptopInfo.cs']
+        $sourcePath = Get-ToolkitAsset -RelativePath 'source/LaptopInfo.cs' -LocalName 'LaptopInfo.cs' -ExpectedHash $sourceHash
+        $exePath = Join-Path $CacheRoot 'LaptopInfo.exe'
+        $stampPath = Join-Path $CacheRoot 'LaptopInfo.source.sha256'
+        $needsBuild = $true
+
+        if ((Test-Path -LiteralPath $exePath) -and (Test-Path -LiteralPath $stampPath)) {
+            $oldHash = (Get-Content -LiteralPath $stampPath -Raw).Trim()
+            if ($oldHash -eq $sourceHash) { $needsBuild = $false }
         }
-        $report = Join-Path $ReportsRoot 'Battery_Report.txt'
-        if (Test-Path -LiteralPath $report) {
-            Write-Host ''
-            $openReport = (Read-Host '  Open the saved battery report? (Y/N)').Trim()
-            if ($openReport -match '^(?i)y(es)?$') {
-                Start-Process -FilePath 'notepad.exe' -ArgumentList @('"' + $report + '"')
+
+        if ($needsBuild) {
+            Write-Host 'Compiling the hardware reporter with Windows PowerShell/.NET...' -ForegroundColor Yellow
+            if (Test-Path -LiteralPath $exePath) { Remove-Item -LiteralPath $exePath -Force }
+
+            # Compile with the built-in Windows PowerShell 5.1 host so this also
+            # works when the menu itself was started from PowerShell 7 (pwsh).
+            $windowsPowerShell = Join-Path $env:windir 'System32\WindowsPowerShell\v1.0\powershell.exe'
+            if (!(Test-Path -LiteralPath $windowsPowerShell)) {
+                throw 'Windows PowerShell 5.1 was not found; the hardware reporter cannot be compiled on this PC.'
             }
+            $safeSource = $sourcePath.Replace("'", "''")
+            $safeOutput = $exePath.Replace("'", "''")
+            $compileScript = @"
+`$ErrorActionPreference = 'Stop'
+`$sourceText = Get-Content -LiteralPath '$safeSource' -Raw -Encoding UTF8
+Add-Type -TypeDefinition `$sourceText -OutputAssembly '$safeOutput' -OutputType ConsoleApplication -ReferencedAssemblies @('System.Management', 'System.Core') -ErrorAction Stop
+"@
+            $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($compileScript))
+            $compilerProcess = Start-Process -FilePath $windowsPowerShell -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $encodedCommand) -Wait -PassThru -NoNewWindow
+            if ($compilerProcess.ExitCode -ne 0 -or !(Test-Path -LiteralPath $exePath)) {
+                throw "The hardware reporter build failed (exit code $($compilerProcess.ExitCode))."
+            }
+            Set-Content -LiteralPath $stampPath -Value $sourceHash -Encoding ASCII
         }
+
+        if (!(Test-Path -LiteralPath $exePath)) {
+            throw 'The hardware reporter could not be compiled. Check that Windows PowerShell 5.1 and .NET Framework components are available.'
+        }
+
+        Write-Host 'Launching hardware scan...' -ForegroundColor Green
+        Write-Host ''
+        & $exePath
     }
     catch {
         Write-Host ''
-        Write-Host ("  ERROR: {0}" -f $_.Exception.Message) -ForegroundColor Red
+        Write-Host 'Unable to start Laptop Hardware Information.' -ForegroundColor Red
+        Write-Host $_.Exception.Message -ForegroundColor Red
     }
-    finally {
-        Wait-ForHome
-    }
+
+    Wait-ForHome
 }
 
 if ($PSVersionTable.PSVersion.Major -lt 5) {
-    Write-Host 'Rafi Tech Toolkit requires Windows PowerShell 5.1 or newer.' -ForegroundColor Red
+    Write-Host 'This toolkit requires Windows PowerShell 5.1 or newer.' -ForegroundColor Red
     return
 }
 
 while ($true) {
-    Show-ToolkitHeader
-    Write-Host '  [1]  HARDWARE TEST BENCH' -ForegroundColor White
-    Write-Host '       Monitor  |  Keyboard  |  Touchscreen  |  L/R Audio' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  [2]  LAPTOP HARDWARE REPORT' -ForegroundColor White
-    Write-Host '       CPU  |  RAM  |  GPU  |  BIOS  |  Storage  |  Network' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  [3]  BATTERY HEALTH CHECKER' -ForegroundColor White
-    Write-Host '       Native Windows battery driver  |  Cycle count*' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  [4]  C: SHRINK CALCULATOR' -ForegroundColor White
-    Write-Host '       Calculate MB  |  Copy result to clipboard' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  ----------------------------------------------------------' -ForegroundColor DarkGray
-    Write-Host '  [0]  EXIT' -ForegroundColor Yellow
-    Write-Host ''
-    Write-Host '  *Cycle count appears only when the battery firmware reports it.' -ForegroundColor DarkGray
+    Write-Header
 
-    $choice = (Read-Host '  Select an option').Trim()
+    Write-Host '  [1] Hardware Test Bench' -ForegroundColor White
+    Write-Host '      Monitor | Keyboard | Touchscreen | Headphone audio' -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  [2] Laptop Hardware Information' -ForegroundColor White
+    Write-Host '      CPU | RAM | GPU | Display | Storage report' -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  [3] Battery Health Checker' -ForegroundColor White
+    Write-Host '      Battery design capacity | Full charge capacity | Health' -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  [4] C: Shrink Calculator' -ForegroundColor White
+    Write-Host '      Calculate shrink size in MB | Copy result to clipboard' -ForegroundColor DarkGray
+    Write-Host ''
+    Write-Host '  [0] Exit Toolkit' -ForegroundColor Yellow
+    Write-Host ''
+
+    $choice = (Read-Host 'Select an option').Trim()
+
     switch ($choice) {
-        '1' { Invoke-HostedScript -FileName 'Hardware-Test-Bench.ps1' -Label 'Hardware Test Bench' }
-        '2' { Invoke-HostedScript -FileName 'Laptop-Hardware-Info.ps1' -Label 'Laptop Hardware Information' }
-        '3' { Invoke-BatteryChecker }
-        '4' { Invoke-HostedScript -FileName 'C-Shrink-Calculator.ps1' -Label 'C: Shrink Calculator' }
+        '1' {
+            Start-ToolkitTool -FileName 'Hardware-Test-Bench.ps1' -Label 'Hardware Test Bench'
+        }
+        '2' { Start-LaptopInfo }
+        '3' {
+            if (![Environment]::Is64BitOperatingSystem) {
+                Write-Host 'The supplied Battery Health Checker is 64-bit only.' -ForegroundColor Red
+                Wait-ForHome
+            } else {
+                Start-ToolkitTool -FileName 'BatteryChecker.exe' -Label 'Battery Health Checker'
+            }
+        }
+        '4' {
+            if (![Environment]::Is64BitOperatingSystem) {
+                Write-Host 'The supplied C: Shrink Helper is 64-bit only.' -ForegroundColor Red
+                Wait-ForHome
+            } else {
+                Start-ToolkitTool -FileName 'C-Shrink-Helper.exe' -Label 'C: Shrink Calculator'
+            }
+        }
         '0' {
-            Clear-Host
             Write-Host ''
-            Write-Host '  Thank you for using Rafi Tech Toolkit.' -ForegroundColor Cyan
-            Write-Host ''
+            Write-Host 'Thank you for using Rafi Tech Toolkit.' -ForegroundColor Cyan
             return
         }
         default {
-            Write-Host ''
-            Write-Host '  Invalid selection. Enter 0, 1, 2, 3, or 4.' -ForegroundColor Red
+            Write-Host 'Invalid option. Please choose 0, 1, 2, 3, or 4.' -ForegroundColor Red
             Start-Sleep -Milliseconds 900
         }
     }
