@@ -1,11 +1,10 @@
 RAFI TECH TOOLKIT - SECURITY AND PRIVACY NOTES
 
-- The launcher downloads only the selected utility from this public repository and verifies its SHA-256 before execution.
-- The launcher retries transient download failures and refuses to execute a file whose hash does not match.
-- The command irm URL | iex executes downloaded PowerShell code in the current session. Review the public source before running it.
-- Hardware Test Bench applies optional Windows preferences only after the user opts in. Machine-wide operations require Windows UAC approval. Edge Sync is not disabled.
-- Laptop Hardware Information uses read-only CIM/WMI queries and writes a local report.
-- Battery Checker queries the Windows Battery Class Driver. Battery serial numbers may be written to the local report but are not uploaded.
-- C: Shrink Calculator performs arithmetic only. It never changes partitions or volumes.
-- Reports are saved locally. No report data is sent to GitHub.
-- This is a public repository. Never commit passwords, API keys, private reports or other secrets.
+- The launcher downloads only the selected utility from this public repository and verifies its SHA-256 hash before execution.
+- The launcher command `irm URL | iex` executes the downloaded PowerShell script in the current session. Review the public source before running it.
+- Hardware Test Bench changes Windows preferences only after the user opts in. Machine-wide settings require Windows UAC approval. It does not disable Edge Sync.
+- Laptop Hardware Information performs read-only CIM/WMI queries. Hardware values depend on Windows drivers and firmware exposure.
+- Battery Checker queries the Windows Battery Class Driver. Device serial information may be written to the local report but is not uploaded by the program.
+- C: Shrink Calculator performs arithmetic only and never changes partitions or volumes.
+- Reports are stored locally under Documents or the Desktop. No report data is sent to GitHub.
+- The repository is public; do not commit private reports, serial-number dumps, passwords, API keys or other secrets.
