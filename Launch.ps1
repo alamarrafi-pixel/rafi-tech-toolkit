@@ -237,26 +237,18 @@ while ($true) {
         }
         '6' {
             Write-Host ''
-            Write-Host 'This opens Microsoft Activation Scripts (MAS), a third-party open-source project.' -ForegroundColor Yellow
-            Write-Host 'It downloads and executes the current script from get.activated.win.' -ForegroundColor Gray
-            Write-Host 'Review the project and its licensing methods before continuing:' -ForegroundColor Gray
-            Write-Host 'https://github.com/massgravel/Microsoft-Activation-Scripts' -ForegroundColor Cyan
-            Write-Host ''
-            $masConfirm = (Read-Host 'Type RUN MAS to open its menu in a separate PowerShell window').Trim()
-            if ($masConfirm -ceq 'RUN MAS') {
-                try {
-                    $masCommand = 'irm https://get.activated.win | iex'
-                    $masEncoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($masCommand))
-                    $windowsPowerShell = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
-                    Start-Process -FilePath $windowsPowerShell -ArgumentList @('-NoProfile', '-NoExit', '-EncodedCommand', $masEncoded)
-                    Write-Host 'MAS was opened in a separate PowerShell window.' -ForegroundColor Green
-                }
-                catch {
-                    Write-Host ("Could not open MAS: {0}" -f $_.Exception.Message) -ForegroundColor Red
-                }
+            Write-Host 'Launching Microsoft Activation Scripts (MAS) in a separate PowerShell window...' -ForegroundColor Cyan
+            Write-Host 'MAS is a third-party open-source project. Review its source and licensing methods:' -ForegroundColor Gray
+            Write-Host 'https://github.com/massgravel/Microsoft-Activation-Scripts' -ForegroundColor DarkGray
+            try {
+                $masCommand = 'irm https://get.activated.win | iex'
+                $masEncoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($masCommand))
+                $windowsPowerShell = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+                Start-Process -FilePath $windowsPowerShell -ArgumentList @('-NoProfile', '-NoExit', '-EncodedCommand', $masEncoded)
+                Write-Host 'MAS was opened in a separate PowerShell window.' -ForegroundColor Green
             }
-            else {
-                Write-Host 'MAS launch cancelled.' -ForegroundColor Yellow
+            catch {
+                Write-Host ("Could not open MAS: {0}" -f $_.Exception.Message) -ForegroundColor Red
             }
             Wait-ForHome
         }
