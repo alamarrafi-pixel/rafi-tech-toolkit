@@ -22,7 +22,17 @@ CMD:
 
     powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/alamarrafi-pixel/rafi-tech-toolkit/main/Launch.ps1 | iex"
 
-A memorable short address is being prepared: v.gd/rafi7. Use it only after confirming it resolves to this repository's launcher.
+## Create your memorable short address (one time)
+
+Run this once in PowerShell:
+
+    irm https://raw.githubusercontent.com/alamarrafi-pixel/rafi-tech-toolkit/main/Create-ShortLink.ps1 | iex
+
+The helper tries the five-character alias `rafi7` first, then checks `rftk7`, `rafi8`, and `rtk77` if needed. It prints the exact address only after the shortener confirms it. Save that printed address; custom aliases are permanent and cannot be edited later.
+
+After creation, your everyday command is:
+
+    irm v.gd/YOUR-PRINTED-ALIAS | iex
 
 ## Requirements
 
@@ -48,9 +58,9 @@ No Go, Python, .NET SDK or third-party PowerShell module is required on computer
 
 ## Native battery checker
 
-The native Windows utility queries the Windows Battery Class Driver directly. It does not use WMI or powercfg for its main battery-capacity and cycle-count queries. The source is in source/batterychecker.go and uses the Go standard library only. Reports are stored locally in Documents\Rafi Tech Toolkit; they are not uploaded to GitHub. Some values, especially cycle count, depend on what the battery firmware exposes.
+The native Windows utility queries the Windows Battery Class Driver directly. It does not use WMI or powercfg for its main battery-capacity and cycle-count queries. The source is in source/batterychecker.go and uses the Go standard library only. Reports are stored locally in Documents\\Rafi Tech Toolkit; they are not uploaded to GitHub. Some values, especially cycle count, depend on what the battery firmware exposes.
 
-GitHub Actions builds the x64 Windows executable when the Go source changes and refreshes the launcher's SHA-256 entry. The public-repository Windows runner build is intended to remain within GitHub's free usage.
+GitHub Actions builds the x64 Windows executable when the Go source changes, runs `go vet`, validates PowerShell syntax, and refreshes the launcher's SHA-256 entry. The public-repository Windows runner build is intended to remain within GitHub's free usage.
 
 ## Hardware and partition notes
 
@@ -60,7 +70,7 @@ GitHub Actions builds the x64 Windows executable when the Go source changes and 
 
 ## Security
 
-- Review remote source before running it. The PowerShell command irm URL | iex executes downloaded code in the current session.
+- Review remote source before running it. The PowerShell command `irm URL | iex` executes downloaded code in the current session.
 - The launcher verifies each selected tool against a SHA-256 value stored in Launch.ps1 and retries transient download failures.
 - Reports stay on the local computer. Do not commit private reports, serial dumps, passwords or API keys to this public repository.
 
@@ -68,6 +78,6 @@ GitHub Actions builds the x64 Windows executable when the Go source changes and 
 
 For each changed PowerShell utility, calculate its hash with:
 
-    Get-FileHash .\tools\YourScript.ps1 -Algorithm SHA256
+    Get-FileHash .\\tools\\YourScript.ps1 -Algorithm SHA256
 
 Update the corresponding hash in Launch.ps1 in the same commit. Changes to source/batterychecker.go trigger the Windows build workflow.
