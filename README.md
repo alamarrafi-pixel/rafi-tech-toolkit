@@ -42,7 +42,7 @@ After creation, your everyday command is:
 - 64-bit Windows for the native Go battery checker.
 - Microsoft Edge is recommended for Hardware Test Bench; the default browser is used if Edge is unavailable.
 
-No Go, Python, .NET SDK or third-party PowerShell module is required on computers running the menu.
+No Go, Python, .NET SDK or third-party PowerShell module is required on computers running the online menu. To compile the battery checker locally, use Build.bat with Go 1.23 or newer.
 
 ## Repository layout
 
