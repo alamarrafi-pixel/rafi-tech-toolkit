@@ -19,7 +19,7 @@ New-Item -ItemType Directory -Path $ReportsRoot -Force | Out-Null
 # SHA-256 values are refreshed by the repository build workflow when the Go tool is rebuilt.
 $ExpectedHashes = @{
     'Hardware-Test-Bench.ps1'   = '45c44dd99ed7bf8639954faa52b22edfe10b57fad4814b335d658183d4dfe599'
-    'Laptop-Hardware-Info.ps1'  = '2fb0c64e5b188e1f5ff978adddb2fca34c7c2ded9bbefdf0d96f81329138129f'
+    'Laptop-Hardware-Info.ps1'  = 'ebc76f2230809566258662e2c80c5cc728ce9c96eb54e04b4e9951980cc03eb0'
     'BatteryChecker.exe' = 'edb935f669d1083be7b95916dad14083cbe278da64af6d7e97f1666805f79a1e'
     'C-Shrink-Calculator.ps1'   = 'c027948540724765a298288125c8c4d983bf347255559953ea225cb4e2de26b9'
 }
