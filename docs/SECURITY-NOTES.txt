@@ -1,0 +1,9 @@
+Rafi Tech Toolkit security notes
+
+- The launcher downloads scripts from this public repository and checks each tool against its SHA-256 hash before execution.
+- Review scripts before first use. Piping a remote PowerShell script into iex executes code from that URL.
+- Hardware Test Bench asks before applying machine-wide changes and triggers a Windows UAC prompt. It can change Windows time-zone/time-service settings and Edge/Windows Update policies.
+- Battery Health Checker uses Windows WMI and powercfg rather than the original third-party executable, whose source code was not available for review.
+- Laptop Hardware Information uses read-only Windows CIM/WMI queries and writes a local text report.
+- C: Shrink Calculator performs arithmetic only; it does not resize partitions. Check Disk Management's available shrink amount and back up important data before changing partitions.
+- Battery capacity information varies by laptop firmware; the HTML battery report is the fallback.
